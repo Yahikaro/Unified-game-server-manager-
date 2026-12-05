@@ -69,10 +69,6 @@
       "title": "Monitoring",
       "body": "A separate optional module: CPU, memory, disk and network charts per server. Install it only if you want it."
     },
-    "backups": {
-      "title": "Backups",
-      "body": "Automatic and manual world backups, two copies per target, with integrity checks and restore."
-    },
     "phase_note": "In development"
   },
   "diagnostics": {
@@ -87,9 +83,7 @@
     "cleanup": "Delete old logs",
     "cleanup_done": "Deleted {n} files, freed {size}",
     "cleanup_nothing": "Nothing to delete",
-    "open_folder": "Open logs folder",
-    "checks_title": "Server checks",
-    "checks_body": "Port, file, permission, version and mod checks arrive together with server management."
+    "open_folder": "Open logs folder"
   },
   "settings": {
     "title": "Settings",
@@ -151,11 +145,29 @@
     "db": "Database error: {message}",
     "db_too_new": "The database was created by a newer UGSM. Update the app.",
     "unknown_game": "Unknown game",
-    "no_user_dir": "Couldn't find the user's system folder"
+    "no_user_dir": "Couldn't find the user's system folder",
+    "backup_no_space": "Not enough disk space for the backup. Free some up or pick another backups folder in Settings.",
+    "backup_verify_failed": "The new archive failed verification, so it wasn't kept. Your existing copies are fine.",
+    "backup_slot_empty": "There's no copy in this slot yet.",
+    "backup_source_missing": "Nothing to copy: the server files weren't found.",
+    "backup_save_timeout": "The server didn't confirm saving the world within 2 minutes. No backup was made, saving is back on.",
+    "backup_in_progress": "A backup of this target is already running. Wait for it to finish.",
+    "restore_server_running": "Stop the server first.",
+    "restore_failed_rolled_back": "The restore failed. Everything was put back as it was.",
+    "restore_no_undo": "Nothing to undo: the set-aside files are gone.",
+    "fix_not_found": "This problem isn't found anymore. Run the checks again.",
+    "fix_failed_rolled_back": "The fix failed. Changes were rolled back.",
+    "fix_stale": "The file changed after the check. Run the checks again.",
+    "fix_undo_missing": "There are no saved copies for this fix, so it can't be undone.",
+    "server_not_found": "Server not found. It may have been deleted.",
+    "restore_rollback_failed": "Couldn't put the previous files back after a failed restore. They are kept in .ugsm/restore-undo inside the server folder, nothing was deleted. {message}"
   },
   "common": {
     "close": "Close",
-    "dev_build": "Development build"
+    "dev_build": "Development build",
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "dismiss": "Dismiss"
   },
   "units": {
     "bytes": {
@@ -163,6 +175,242 @@
       "kb": "KB",
       "mb": "MB",
       "gb": "GB"
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "lede": "Copies of server files: on a schedule, by hand, and automatically before risky changes.",
+    "rule": "Each target keeps two copies. A new one becomes primary once verified, the old primary moves to intermediate, and the oldest is deleted.",
+    "server": "Server",
+    "empty_title": "Nothing to back up yet",
+    "empty_body": "Create a server and its backups and schedule show up here.",
+    "target": {
+      "world": "World",
+      "server": "Whole server"
+    },
+    "auto_before": "Also made automatically before mod changes, updates and fixes",
+    "slot": {
+      "primary": "Primary",
+      "primary_d": "latest verified",
+      "intermediate": "Intermediate",
+      "intermediate_d": "previous point",
+      "empty": "No copy yet"
+    },
+    "size": "{size} archived, {n} files",
+    "game_version": "Game version {v}",
+    "verified": "Verified {when}",
+    "not_verified": "Not re-checked since it was made",
+    "inconsistent": "The server was writing files during the copy, so it may be inconsistent",
+    "strategy": {
+      "offline": "Server was stopped",
+      "save_freeze": "World saving paused",
+      "stable_snapshot": "Copied while running"
+    },
+    "reason": {
+      "manual": "Manual",
+      "scheduled": "Scheduled",
+      "before_change": "Before change: {change}"
+    },
+    "change": {
+      "mods": "mods",
+      "update": "update",
+      "config": "settings",
+      "fix": "fix",
+      "restore": "restore"
+    },
+    "create": "Back up now",
+    "creating": "Backing up…",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "open_folder": "Open folder",
+    "schedule": {
+      "label": "Schedule",
+      "off": "Off",
+      "m30": "Every 30 minutes",
+      "h1": "Every hour",
+      "h3": "Every 3 hours",
+      "h6": "Every 6 hours",
+      "h12": "Every 12 hours",
+      "h24": "Once a day",
+      "next": "Next {when}",
+      "custom": "Every {n} min"
+    },
+    "restore_blocked": "You can only restore a stopped server. Now: {status}.",
+    "confirm": {
+      "title": "Restore “{target}” from the copy made {when}?",
+      "stopped": "The server has to stay stopped while restoring.",
+      "aside": "Current files aren't deleted, they're set aside. If something's off, you can undo the restore.",
+      "go": "Restore"
+    },
+    "undo_banner": {
+      "text": "Files restored from the “{slot}” copy {when}. The previous files are set aside.",
+      "undo": "Put it back",
+      "keep": "Keep"
+    },
+    "done": {
+      "created": "Backup made and verified",
+      "verified": "Archive is intact, {n} files checked",
+      "broken": "Archive is damaged: {problems}",
+      "restored": "Restored {n} files",
+      "undone": "Restore undone, previous files are back",
+      "kept": "Done, set-aside files removed",
+      "schedule": "Schedule saved"
+    }
+  },
+  "diag": {
+    "lede": "Checks folders, disk space, memory, files, permissions, ports and Java. Offers a fix where it can.",
+    "scope": "What to check",
+    "scope_app": "App",
+    "run": "Run checks",
+    "running": "Checking…",
+    "ran_at": "Checked {when}",
+    "not_run": "Press “Run checks” to see if everything is fine.",
+    "summary": "Errors: {e}, warnings: {w}, fine: {o}",
+    "all_good": "No problems found",
+    "checks": "Checks",
+    "problems": "Found",
+    "details": "Technical details",
+    "check": {
+      "app_dirs": "App folders",
+      "disk_space": "Disk space",
+      "ram": "Memory",
+      "instance": "Server description",
+      "files": "Server files",
+      "permissions": "Permissions",
+      "ports": "Ports",
+      "java": "Java",
+      "adapter": "Game checks"
+    },
+    "status": {
+      "ok": "Fine",
+      "warning": "Warning",
+      "error": "Error",
+      "skipped": "Skipped"
+    },
+    "skipped_hint": {
+      "ports": "The server is running; ports are only checked when it's stopped"
+    },
+    "severity": {
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Note"
+    },
+    "port_purpose": {
+      "game": "game",
+      "query": "query",
+      "rcon": "RCON"
+    },
+    "dir": {
+      "servers": "servers",
+      "backups": "backups",
+      "logs": "logs",
+      "temp": "temporary files",
+      "config": "settings",
+      "server": "server folder"
+    },
+    "kind": {
+      "file": "file",
+      "directory": "folder"
+    },
+    "dir_not_writable": {
+      "title": "Can't write to folder: {dir}",
+      "explain": "UGSM can't create files in {path}.",
+      "action": "Check the folder's permissions or pick another one in Settings."
+    },
+    "disk_low": {
+      "title": "Low disk space",
+      "explain": "Only {free_bytes} free where {path} lives. Backups and updates may not fit.",
+      "action": "Delete what you don't need or move the folder to another drive."
+    },
+    "disk_critical": {
+      "title": "Disk is almost full",
+      "explain": "Only {free_bytes} free where {path} lives. If the server can't save, the world can get corrupted.",
+      "action": "Free up space now."
+    },
+    "ram_below_min": {
+      "title": "Not enough memory",
+      "explain": "This computer has {total_mb} MB of memory, the server needs at least {need_mb} MB.",
+      "action": "Run the server on a stronger computer."
+    },
+    "ram_below_recommended": {
+      "title": "Memory is tight",
+      "explain": "This computer has {total_mb} MB, {need_mb} MB is recommended. The server will start but may lag.",
+      "action": "Close other programs and don't run many servers at once."
+    },
+    "instance_unreadable": {
+      "title": "Server description can't be read",
+      "explain": "{path} is damaged or can't be opened.",
+      "action": "Restore the server from a backup."
+    },
+    "server_root_missing": {
+      "title": "Server folder is gone",
+      "explain": "{path} no longer exists. It may have been moved or deleted.",
+      "action": "Put the folder back or restore the server from a backup."
+    },
+    "required_missing": {
+      "title": "Missing: {path}",
+      "explain": "The server won't start without this {kind}: {path}.",
+      "action": "A data folder can simply be created. Game files come back with a reinstall."
+    },
+    "readonly_files": {
+      "title": "Read-only files",
+      "explain": "{count} files are read-only, for example {example}. The server can't save changes to them.",
+      "action": "Clear the read-only flag."
+    },
+    "protected_location": {
+      "title": "Server is in a protected folder",
+      "explain": "{path} is inside Program Files. Windows may block the server from writing there.",
+      "action": "Move the server elsewhere, for example to Documents."
+    },
+    "port_busy": {
+      "title": "Port {port} is taken",
+      "explain": "Port {port}/{proto} ({purpose}) is held by another program. The server won't start on it.",
+      "action": "Switch the server to a free port or close the program holding it."
+    },
+    "port_conflict_server": {
+      "title": "Port {port} shared with “{other}”",
+      "explain": "This server and “{other}” both use port {port}/{proto}. They can't run together.",
+      "action": "Change the port on one of them."
+    },
+    "java_missing": {
+      "title": "Java not found",
+      "explain": "The server needs Java {need}, and there's none on this computer.",
+      "action": "Install Java {need}."
+    },
+    "java_mismatch": {
+      "title": "Wrong Java version",
+      "explain": "Found Java {found}, the server needs {need}.",
+      "action": "Install Java {need}."
+    },
+    "unknown": {
+      "title": "Game module reported: {code}",
+      "explain": "The game module found a problem UGSM has no description for yet.",
+      "action": "Look at the technical details or the server log."
+    },
+    "fix": {
+      "button": "Fix",
+      "title": "Fix: {title}?",
+      "what": "What will change:",
+      "create_directory": "Create folder {path}",
+      "clear_read_only": "Clear read-only on {path}",
+      "edit_key_value": "In {file}, change {key} from {from} to {to}",
+      "backup_note": "A server backup is made first. You can undo the fix.",
+      "undo_note": "Copies of the files are saved first, so you can undo the fix.",
+      "go": "Fix",
+      "done": "Fixed",
+      "done_backup": "Fixed. A backup was made before the change.",
+      "undone": "Fix undone",
+      "summary": {
+        "create_directory": "Created folder {path}",
+        "clear_read_only": "Cleared read-only on {n} files",
+        "edit_key_value": "{key}: {from} → {to}"
+      }
+    },
+    "history": {
+      "title": "Fix history",
+      "empty": "No fixes yet"
     }
   }
 }

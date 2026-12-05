@@ -18,12 +18,24 @@ pub struct CommandError {
     message: String,
 }
 
+impl CommandError {
+    pub fn new(code: &str, message: impl ToString) -> Self {
+        err(code, message)
+    }
+}
+
 impl From<ugsm_core::Error> for CommandError {
     fn from(e: ugsm_core::Error) -> Self {
         Self {
             code: e.code().into(),
             message: e.to_string(),
         }
+    }
+}
+
+impl From<rusqlite::Error> for CommandError {
+    fn from(e: rusqlite::Error) -> Self {
+        ugsm_core::Error::from(e).into()
     }
 }
 
@@ -43,7 +55,7 @@ fn err(code: &str, message: impl ToString) -> CommandError {
     }
 }
 
-type CmdResult<T> = Result<T, CommandError>;
+pub type CmdResult<T> = Result<T, CommandError>;
 
 #[derive(Serialize)]
 pub struct GameEntry {
