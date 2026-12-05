@@ -2,7 +2,7 @@
 
 Windows-приложение для создания, настройки, моддинга, бэкапа и обслуживания выделенных игровых серверов — для обычных игроков и опытных администраторов.
 
-Статус: **проектирование** (Фаза 1).
+Статус: архитектура готова, идёт **Фаза 2** (каркас приложения).
 
 - [Обзор архитектуры](docs/architecture/02-overview.md)
 - [Выбор стека (ADR-001)](docs/architecture/01-stack.md)
@@ -10,3 +10,18 @@ Windows-приложение для создания, настройки, мод
 - [Роадмап](docs/roadmap.md)
 
 Стек: Tauri 2 · Rust · Svelte 5 · SQLite.
+
+## Разработка
+
+```bash
+# UI в браузере (с тестовым бэкендом в памяти)
+cd ui && pnpm install && pnpm dev
+
+# Приложение целиком (нужен Rust; на Linux — webkit2gtk)
+ui/node_modules/.bin/tauri dev --features test-game
+
+# Тесты
+cargo test --workspace && (cd ui && pnpm test && pnpm check)
+```
+
+Windows-установщик собирается в CI (job «Windows build and installer», артефакт `ugsm-windows-installers`).

@@ -10,11 +10,15 @@ pub struct InstalledMod {
     pub display_name: String,
     pub files: Vec<InstalledFile>,   // путь + SHA-256: чтобы корректно удалить и обнаружить ручные изменения
     pub side: Side,                  // Server | Client | Both | Unknown
+    pub client_delivery: ClientDelivery, // как мод попадает к игрокам, если он нужен клиенту
     pub enabled: bool,
     pub deps: Vec<Dependency>,       // required | optional | incompatible | embedded
     pub origin: Origin,              // Installed by UGSM | Found on disk (manual)
 }
 pub enum Side { Server, Client, Both, Unknown }
+/// Automatic: игра сама раздаёт мод при подключении (Workshop-моды PZ).
+/// Manual: игрокам нужно поставить мод самим (Java-моды PZ, почти все моды Minecraft/Valheim).
+pub enum ClientDelivery { Automatic, Manual, Unknown }
 ```
 
 `Side::Unknown` — честное значение по умолчанию: «Неизвестно, нужен ли мод игрокам» лучше, чем ложная уверенность (ТЗ: не считать мод серверным только потому, что он есть в репозитории).

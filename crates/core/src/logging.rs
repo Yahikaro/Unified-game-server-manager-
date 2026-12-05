@@ -96,17 +96,41 @@ struct OpenLog {
 /// maintenance commands (cleanup, export) so they agree on what is active.
 pub struct TopicLogs {
     cfg: LogConfig,
-    open: Mutex<HashMap<String, OpenLog>>,
+    /// Limits can change at runtime from settings; guarded by the same lock as
+    /// the open files so a rotation always sees consistent values.
+    state: Mutex<State>,
+}
+
+struct State {
+    retention: u8,
+    max_bytes: u64,
+    open: HashMap<String, OpenLog>,
 }
 
 impl TopicLogs {
     pub fn new(mut cfg: LogConfig) -> std::io::Result<Arc<Self>> {
         cfg.retention = cfg.retention.clamp(1, 2);
         std::fs::create_dir_all(&cfg.dir)?;
+        let state = State {
+            retention: cfg.retention,
+            max_bytes: cfg.max_bytes,
+            open: HashMap::new(),
+        };
         Ok(Arc::new(Self {
             cfg,
-            open: Mutex::new(HashMap::new()),
+            state: Mutex::new(state),
         }))
+    }
+
+    /// Apply new retention (clamped to 1..=2) and size limits.
+    pub fn set_limits(&self, retention: u8, max_bytes: u64) {
+        let mut st = self.lock();
+        st.retention = retention.clamp(1, 2);
+        st.max_bytes = max_bytes.max(1);
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     pub fn dir(&self) -> &Path {
@@ -122,7 +146,7 @@ impl TopicLogs {
     }
 
     /// Move the active file aside (or drop it when retention is 1).
-    fn rotate_files(&self, topic: &str) -> std::io::Result<()> {
+    fn rotate_files(&self, topic: &str, retention: u8) -> std::io::Result<()> {
         let active = self.active_path(topic);
         let previous = self.previous_path(topic);
         match std::fs::remove_file(&previous) {
@@ -133,7 +157,7 @@ impl TopicLogs {
         if !active.exists() {
             return Ok(());
         }
-        if self.cfg.retention >= 2 {
+        if retention >= 2 {
             std::fs::rename(&active, &previous)
         } else {
             std::fs::remove_file(&active)
@@ -150,24 +174,26 @@ impl TopicLogs {
     /// Append one already-formatted line to a topic file.
     pub fn write_line(&self, topic: &str, line: &str) -> std::io::Result<()> {
         let topic = if is_valid_topic(topic) { topic } else { "app" };
-        let mut open = self.open.lock().unwrap_or_else(|p| p.into_inner());
+        let mut st = self.lock();
+        let (retention, max_bytes) = (st.retention, st.max_bytes);
+        let open = &mut st.open;
         if !open.contains_key(topic) {
             // First write this session: start a new file, keep the last one.
             let has_content = std::fs::metadata(self.active_path(topic))
                 .map(|m| m.len() > 0)
                 .unwrap_or(false);
             if has_content {
-                self.rotate_files(topic)?;
+                self.rotate_files(topic, retention)?;
             }
             open.insert(topic.to_owned(), self.open_fresh(topic)?);
         }
         let needs_rotation = open
             .get(topic)
-            .is_some_and(|l| l.size > 0 && l.size + line.len() as u64 + 1 > self.cfg.max_bytes);
+            .is_some_and(|l| l.size > 0 && l.size + line.len() as u64 + 1 > max_bytes);
         if needs_rotation {
             // Close the handle before renaming (required on Windows).
             open.remove(topic);
-            self.rotate_files(topic)?;
+            self.rotate_files(topic, retention)?;
             open.insert(topic.to_owned(), self.open_fresh(topic)?);
         }
         let log = open.get_mut(topic).expect("inserted above");
@@ -180,8 +206,7 @@ impl TopicLogs {
     /// Topics with a file open in this session. Their active files are never
     /// deleted by cleanup.
     pub fn active_topics(&self) -> Vec<String> {
-        let open = self.open.lock().unwrap_or_else(|p| p.into_inner());
-        let mut v: Vec<_> = open.keys().cloned().collect();
+        let mut v: Vec<_> = self.lock().open.keys().cloned().collect();
         v.sort();
         v
     }
@@ -407,6 +432,21 @@ mod tests {
         let r = l.cleanup().unwrap();
         assert_eq!(r.removed_files, 2, "modding.1.log and updates.log");
         assert_eq!(log_files(dir.path()), ["app.log", "modding.log"]);
+    }
+
+    #[test]
+    fn limits_can_change_at_runtime() {
+        let dir = tempfile::tempdir().unwrap();
+        logs(dir.path(), 2, 1000).write_line("app", "old session").unwrap();
+        let l = logs(dir.path(), 2, 1000);
+        l.set_limits(1, 10);
+        for i in 0..5 {
+            l.write_line("app", &format!("a long line over the limit {i}")).unwrap();
+            assert_eq!(log_files(dir.path()), ["app.log"]);
+        }
+        l.set_limits(2, 10);
+        l.write_line("app", "after switching back to two files").unwrap();
+        assert_eq!(log_files(dir.path()), ["app.1.log", "app.log"]);
     }
 
     #[test]

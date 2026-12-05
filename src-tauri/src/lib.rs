@@ -1,0 +1,129 @@
+//! Tauri shell: windows, tray, single instance, commands. All logic lives in
+//! `ugsm-core`; this crate only wires it to the UI and to Windows.
+
+mod commands;
+mod i18n;
+mod state;
+mod tray;
+
+use state::AppState;
+use std::sync::Mutex;
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tracing_subscriber::prelude::*;
+use ugsm_core::logging::{LogConfig, Severity, TopicLayer, TopicLogs};
+use ugsm_core::paths::{AppPaths, BaseDirs};
+use ugsm_core::settings::Settings;
+use ugsm_core::storage::Database;
+
+/// Show the main window, creating it if it was destroyed when going to tray.
+pub fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let built = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+        .title("UGSM")
+        .inner_size(1280.0, 800.0)
+        .min_inner_size(960.0, 620.0)
+        .center()
+        .build();
+    if let Err(e) = built {
+        tracing::error!(topic = "app", msg_key = "app.window_failed", error = %e, "could not open main window");
+    }
+}
+
+fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
+    let base = BaseDirs::from_os()?;
+    // Settings live in the fixed config dir, so resolve with defaults first.
+    let settings_path = AppPaths::resolve(&base, &Default::default()).settings_file();
+    let loaded = Settings::load(&settings_path)?;
+    let settings = loaded.settings;
+    let paths = AppPaths::resolve(&base, &settings.storage);
+
+    let logs = TopicLogs::new(LogConfig {
+        dir: paths.logs_dir.join("app"),
+        retention: settings.maintenance.log_retention_per_topic,
+        max_bytes: u64::from(settings.maintenance.log_max_size_mb) * 1024 * 1024,
+        min_severity: if cfg!(debug_assertions) {
+            Severity::Debug
+        } else {
+            Severity::Info
+        },
+    })?;
+    tracing_subscriber::registry().with(TopicLayer::new(logs.clone())).init();
+    tracing::info!(
+        topic = "app",
+        msg_key = "app.started",
+        version = env!("CARGO_PKG_VERSION"),
+        "application started"
+    );
+    if loaded.recovered_from_corruption {
+        tracing::warn!(
+            topic = "app",
+            msg_key = "settings.recovered",
+            "settings were reset because the file was damaged"
+        );
+    }
+
+    let db = Database::open(&paths.database_file())?;
+    Ok(AppState {
+        base,
+        settings: Mutex::new(settings),
+        paths: Mutex::new(paths),
+        registry: state::build_registry(),
+        db: Mutex::new(db),
+        logs,
+        settings_recovered: loaded.recovered_from_corruption,
+    })
+}
+
+pub fn run() {
+    let state = match init_state() {
+        Ok(s) => s,
+        Err(e) => {
+            // No logger may exist yet; stderr is the last resort.
+            eprintln!("UGSM failed to start: {e}");
+            std::process::exit(1);
+        }
+    };
+    let start_minimized = state.settings.lock().unwrap().behavior.start_minimized;
+    let lang = state.settings.lock().unwrap().language;
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main_window(app)))
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![
+            commands::get_bootstrap,
+            commands::update_settings,
+            commands::list_log_files,
+            commands::cleanup_logs,
+            commands::open_folder,
+            commands::quit_app,
+            commands::hide_to_tray,
+        ])
+        .setup(move |app| {
+            tray::create(app.handle(), lang)?;
+            if !start_minimized {
+                show_main_window(app.handle());
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("failed to build Tauri application");
+
+    app.run(|app, event| {
+        // Closing the last window keeps the app in the tray when enabled.
+        // `code: None` means "all windows closed", not an explicit exit.
+        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            let close_to_tray = app.state::<AppState>().settings.lock().unwrap().behavior.close_to_tray;
+            if close_to_tray {
+                api.prevent_exit();
+            }
+        }
+    });
+}

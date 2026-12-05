@@ -1,0 +1,43 @@
+/*
+ * App-level aliases over the design tokens (design-tokens.css). Components use
+ * these role names; the palette itself lives in the design system.
+ */
+:root {
+  --c-bg: var(--c-night);
+  --c-surface: var(--c-deck);
+  --c-surface-2: var(--c-plate);
+  --c-surface-3: var(--c-plate-2);
+  --c-line: var(--c-seam);
+  --c-line-strong: var(--c-seam-strong);
+  --c-text: var(--c-ink);
+  --c-text-2: var(--c-ink-2);
+  --c-text-3: var(--c-ink-3);
+
+  --c-running: var(--c-run);
+  --c-transition: var(--c-busy);
+  --c-crashed: var(--c-fail);
+  --c-stopped: var(--c-idle);
+  --c-danger: var(--c-fail);
+  --c-ok: var(--c-run);
+
+  --f-ui: var(--font-ui);
+  --f-display: var(--font-display);
+  --f-mono: var(--font-mono);
+
+  --fs-xs: var(--fs-small);
+  --fs-sm: var(--fs-small);
+  --fs-md: var(--fs-body);
+  --fs-lg: 1rem;
+  --fs-xl: var(--fs-h2);
+  --fs-2xl: var(--fs-title);
+
+  --t-med: var(--t-base);
+  --ease: var(--ease-out);
+}
+
+/* Settings → "Reduce motion" mirrors the OS preference. */
+:root.reduce-motion {
+  --t-fast: 0ms;
+  --t-base: 0ms;
+  --t-slow: 0ms;
+}
