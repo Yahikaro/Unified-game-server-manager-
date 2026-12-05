@@ -14,3 +14,19 @@ path = "src/main.rs"
 ugsm-monitor-proto = { path = "../monitor-proto" }
 serde.workspace = true
 serde_json.workspace = true
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network", "component"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+ugsm-monitor-client = { path = "../monitor-client" }

@@ -13,6 +13,11 @@
     trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
     power: "M12 4v8M7.5 7.5a6 6 0 1 0 9 0",
     info: "M12 11v5M12 8h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+    download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14",
+    refresh: "M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4",
+    warn: "M12 4 21 19.5H3zM12 10v4M12 17h.01",
+    check: "M5 12.5l4.5 4.5L19 7",
+    unplug: "M8 4v4M16 4v4M6 8h12v3a6 6 0 0 1-12 0zM12 17v3M4 4l16 16",
   };
   export type IconName = keyof typeof paths;
 </script>

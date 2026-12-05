@@ -9,3 +9,19 @@ description = "UGSM side of the monitoring module: protocol client, launcher, in
 ugsm-monitor-proto = { path = "../monitor-proto" }
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
+sha2 = { version = "0.11", default-features = false }
+minisign-verify = "0.2"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# TLS: SChannel and the Windows certificate store on Windows (no C toolchain,
+# works behind TLS-inspecting proxies); rustls + OS roots elsewhere (dev/CI).
+[target.'cfg(windows)'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[target.'cfg(not(windows))'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+
+[dev-dependencies]
+tempfile.workspace = true

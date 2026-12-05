@@ -3,6 +3,7 @@
   import Library from "./screens/Library.svelte";
   import Upcoming from "./screens/Upcoming.svelte";
   import Diagnostics from "./screens/Diagnostics.svelte";
+  import Monitoring from "./screens/Monitoring.svelte";
   import SettingsScreen from "./screens/Settings.svelte";
   import { api, isDevBackend } from "./lib/api";
   import { i18n, t } from "./lib/i18n.svelte";
@@ -45,6 +46,8 @@
       {/if}
       {#if section === "library"}
         <Library games={boot.games} />
+      {:else if section === "monitoring"}
+        <Monitoring />
       {:else if section === "diagnostics"}
         <Diagnostics />
       {:else if section === "settings"}

@@ -3,12 +3,13 @@
 
 mod commands;
 mod i18n;
+mod monitor;
 mod state;
 mod tray;
 
 use state::AppState;
 use std::sync::Mutex;
-use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tracing_subscriber::prelude::*;
 use ugsm_core::logging::{LogConfig, Severity, TopicLayer, TopicLogs};
 use ugsm_core::paths::{AppPaths, BaseDirs};
@@ -97,6 +98,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(state)
+        .manage(monitor::MonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_bootstrap,
             commands::update_settings,
@@ -105,7 +107,21 @@ pub fn run() {
             commands::open_folder,
             commands::quit_app,
             commands::hide_to_tray,
+            monitor::monitor_status,
+            monitor::monitor_check_update,
+            monitor::monitor_install,
+            monitor::monitor_uninstall,
+            monitor::monitor_start_live,
+            monitor::monitor_stop_live,
+            monitor::monitor_history,
+            monitor::monitor_configure,
         ])
+        .on_window_event(|window, event| {
+            // No metrics while in the tray: the main window is destroyed there.
+            if matches!(event, WindowEvent::Destroyed) && window.label() == "main" {
+                monitor::stop_live(window.app_handle());
+            }
+        })
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
             if !start_minimized {
@@ -117,6 +133,9 @@ pub fn run() {
         .expect("failed to build Tauri application");
 
     app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            monitor::on_exit(app);
+        }
         // Closing the last window keeps the app in the tray when enabled.
         // `code: None` means "all windows closed", not an explicit exit.
         if let RunEvent::ExitRequested { code: None, api, .. } = event {
