@@ -70,7 +70,7 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
     }
 
     let db = Database::open(&paths.database_file())?;
-    let registry = state::build_registry();
+    let registry = state::build_registry(&paths);
     // Finish mod changes interrupted by a crash or power loss: roll them back.
     {
         let env = ugsm_core::mods::service::ModEnv {

@@ -32,7 +32,7 @@ pub const DEFAULT_SERVER_NAME: &str = "ugsm";
 const EXTRA_KEY: &str = "project_zomboid";
 const MEMORY_FIELD: &str = "memory_mb";
 
-fn err(e: crate::Error) -> ugsm_core::Error {
+pub(crate) fn err(e: crate::Error) -> ugsm_core::Error {
     match e {
         crate::Error::Io { path, source } => ugsm_core::Error::io(path, source),
         other => {
@@ -41,6 +41,7 @@ fn err(e: crate::Error) -> ugsm_core::Error {
                 crate::Error::InvalidValue { .. } => "project-zomboid.invalid_value",
                 crate::Error::Rcon(_) => "project-zomboid.rcon",
                 crate::Error::NotFound(_) => "project-zomboid.not_found",
+                crate::Error::Workshop(_) => "project-zomboid.workshop",
                 crate::Error::Io { .. } => unreachable!(),
             };
             ugsm_core::Error::Adapter {
@@ -52,7 +53,7 @@ fn err(e: crate::Error) -> ugsm_core::Error {
     }
 }
 
-fn invalid(msg: impl Into<String>) -> ugsm_core::Error {
+pub(crate) fn invalid(msg: impl Into<String>) -> ugsm_core::Error {
     ugsm_core::Error::Adapter {
         game: descriptor::GAME_ID,
         code: "project-zomboid.invalid_value",
@@ -99,7 +100,7 @@ pub fn data_layout(m: &InstanceManifest, root: &Path) -> ugsm_core::Result<paths
     ))
 }
 
-fn ini_rel_path(m: &InstanceManifest) -> ugsm_core::Result<PathBuf> {
+pub(crate) fn ini_rel_path(m: &InstanceManifest) -> ugsm_core::Result<PathBuf> {
     let name = PzInstanceSettings::from_manifest(m)
         .server_name
         .unwrap_or_else(|| DEFAULT_SERVER_NAME.into());
@@ -109,11 +110,19 @@ fn ini_rel_path(m: &InstanceManifest) -> ugsm_core::Result<PathBuf> {
 
 pub struct ProjectZomboid {
     descriptor: GameDescriptor,
+    pub(crate) workshop: std::sync::Arc<dyn crate::workshop::WorkshopBackend>,
 }
 
 impl ProjectZomboid {
+    /// Adapter with Steam access through `workshop` (see [`crate::workshop::SystemWorkshop`]).
+    pub fn with_workshop(workshop: std::sync::Arc<dyn crate::workshop::WorkshopBackend>) -> Self {
+        Self { workshop, ..Self::new() }
+    }
+
+    /// Adapter without Steam access: mods work from what is already downloaded.
     pub fn new() -> Self {
         Self {
+            workshop: std::sync::Arc::new(crate::workshop::OfflineWorkshop),
             descriptor: GameDescriptor {
                 id: descriptor::GAME_ID.into(),
                 title_key: format!("games.{}.title", descriptor::GAME_ID),
@@ -166,13 +175,22 @@ impl GameAdapter for ProjectZomboid {
     fn save_control(&self) -> Option<&dyn SaveControl> {
         Some(self)
     }
+    fn backups(&self) -> Option<&dyn ugsm_core::adapter::BackupProvider> {
+        Some(self)
+    }
+    fn diagnostics(&self) -> Option<&dyn ugsm_core::adapter::DiagnosticsProvider> {
+        Some(self)
+    }
+    fn mods(&self) -> Option<&dyn ugsm_core::adapter::ModPlatform> {
+        Some(self)
+    }
 }
 
 // ----------------------------------------------------------------------------------------------
 // Lifecycle
 // ----------------------------------------------------------------------------------------------
 
-fn memory_mb(m: &InstanceManifest) -> u32 {
+pub(crate) fn memory_mb(m: &InstanceManifest) -> u32 {
     m.config
         .basic
         .get(MEMORY_FIELD)

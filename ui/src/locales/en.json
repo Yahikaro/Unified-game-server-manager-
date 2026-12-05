@@ -185,7 +185,14 @@
     "mods_not_installed": "This mod is no longer on the server. Refresh the list.",
     "mods_already_installed": "This mod is already installed.",
     "mods_server_not_found": "Server not found. It may have been removed.",
-    "collection_not_found": "This collection no longer exists."
+    "collection_not_found": "This collection no longer exists.",
+    "project-zomboid": {
+      "parse": "Couldn't parse a Project Zomboid file: {message}",
+      "invalid_value": "Invalid value: {message}",
+      "rcon": "RCON error: {message}",
+      "not_found": "Not found: {message}",
+      "workshop": "Couldn't reach the Steam Workshop: {message}"
+    }
   },
   "common": {
     "close": "Close",
@@ -211,7 +218,8 @@
     "empty_body": "Create a server and its backups and schedule show up here.",
     "target": {
       "world": "World",
-      "server": "Whole server"
+      "server": "Whole server",
+      "server_data": "Server without game files"
     },
     "auto_before": "Also made automatically before mod changes, updates and fixes",
     "slot": {
@@ -436,6 +444,180 @@
     "history": {
       "title": "Fix history",
       "empty": "No fixes yet"
+    },
+    "pz": {
+      "invalid_server_name": {
+        "title": "Invalid server name",
+        "explain": "The server name in the description can't be used for Project Zomboid files.",
+        "action": "Use latin letters, digits, “_” and “-”."
+      },
+      "non_ascii_path": {
+        "title": "Non-latin characters in the path",
+        "explain": "{path} contains non-latin characters. Project Zomboid's Java often fails with such paths.",
+        "action": "Move the server to a latin-only path, e.g. C:\\Servers."
+      },
+      "not_initialized": {
+        "title": "Server hasn't started yet",
+        "explain": "There's no settings file yet: the server creates it on first start.",
+        "action": "Start the server once, then check again."
+      },
+      "ini_duplicate_key": {
+        "title": "{key} is set twice",
+        "explain": "{key} appears several times in the settings file. The server uses only one value.",
+        "action": "Keep one {key} line."
+      },
+      "ini_invalid_value": {
+        "title": "Invalid {key}",
+        "explain": "{key}={value}, expected {expected}.",
+        "action": "Fix the value in the server settings."
+      },
+      "public_without_password": {
+        "title": "Public server without a password",
+        "explain": "The server is listed publicly and lets anyone in.",
+        "action": "Set a password or turn on the whitelist."
+      },
+      "rcon_disabled": {
+        "title": "RCON is off",
+        "explain": "Without an RCON password there's no remote console.",
+        "action": "Set RCONPassword if you need a remote console."
+      },
+      "many_players": {
+        "title": "Many players: {players}",
+        "explain": "More than 32 players isn't officially supported; expect lag.",
+        "action": "Lower MaxPlayers or be ready for the load."
+      },
+      "workshop_without_steam": {
+        "title": "Workshop without Steam",
+        "explain": "The server runs without Steam, so Workshop mods can't be downloaded.",
+        "action": "Turn Steam mode on or remove WorkshopItems."
+      },
+      "port_same": {
+        "title": "Two ports are equal: {port}",
+        "explain": "DefaultPort and UDPPort are the same; the server won't start.",
+        "action": "Set UDPPort one above DefaultPort."
+      },
+      "memory_too_high": {
+        "title": "Too much memory assigned",
+        "explain": "The server gets {memory_mb} MB, but this computer has only {total_mb} MB. Nothing is left for the system.",
+        "action": "Lower the server memory in its settings."
+      },
+      "memory_low": {
+        "title": "Low memory for the server",
+        "explain": "The server gets {memory_mb} MB. With mods Project Zomboid usually needs 3–4 GB or more.",
+        "action": "Raise the server memory in its settings."
+      },
+      "crash_out_of_memory": {
+        "title": "Server crashed: out of memory",
+        "explain": "Last time Java ran out of memory (OutOfMemoryError).",
+        "action": "Give the server more memory."
+      },
+      "crash_port_in_use": {
+        "title": "Server didn't start: port in use",
+        "explain": "{message}",
+        "action": "Close the program on that port or change the server port."
+      },
+      "start_failed": {
+        "title": "Server failed to start",
+        "explain": "{message}",
+        "action": "See the server log for details."
+      },
+      "workshop_error": {
+        "title": "Workshop error on start",
+        "explain": "{message}",
+        "action": "Check the item numbers in WorkshopItems and that the mods still exist on the Workshop."
+      },
+      "mods": {
+        "order_cycle": {
+          "title": "Mod order is impossible",
+          "explain": "These mods each want to load before the other: {mods}.",
+          "action": "Turn one of them off."
+        },
+        "item_not_downloaded": {
+          "title": "Item {item} isn't downloaded yet",
+          "explain": "The server downloads it itself on next start.",
+          "action": "Nothing to do."
+        },
+        "mod_not_found": {
+          "title": "Mod {mod_id} not found",
+          "explain": "The mod is enabled, but no downloaded Workshop item contains it.",
+          "action": "Add the item it comes from, or turn it off on the Mods screen."
+        },
+        "item_not_listed": {
+          "title": "{mod_id}: item {item} isn't listed",
+          "explain": "The mod comes from an item missing in WorkshopItems=. Players won't get it.",
+          "action": "Turn the mod on again on the Mods screen; the item is added automatically."
+        },
+        "item_unused": {
+          "title": "Item {item} isn't used",
+          "explain": "None of its mods is enabled, yet players still download it.",
+          "action": "Remove the item on the Mods screen."
+        },
+        "missing_dependency": {
+          "title": "{mod_id}: {requires} is missing",
+          "explain": "The mod won't work without {requires}.",
+          "action": "Add {requires} on the Mods screen."
+        },
+        "load_order": {
+          "title": "{mod_id} loads too early",
+          "explain": "It must load after {must_load_after}.",
+          "action": "Fix the order on the Load order tab."
+        },
+        "incompatible": {
+          "title": "{mod_id} conflicts with {other}",
+          "explain": "The author says they don't work together.",
+          "action": "Turn one of them off."
+        },
+        "duplicate_mod": {
+          "title": "{mod_id} is enabled twice",
+          "explain": "The mod is listed in Mods= more than once.",
+          "action": "Save the load order again; the duplicate goes away."
+        },
+        "ambiguous_mod_id": {
+          "title": "{mod_id} exists in several places",
+          "explain": "Found in: {sources}. The game picks one, maybe the wrong one.",
+          "action": "Keep only one item with this mod."
+        },
+        "needs_newer_game": {
+          "title": "{mod_id} needs a newer game",
+          "explain": "The mod targets {required}, the server runs {game}.",
+          "action": "Update the server or turn the mod off."
+        },
+        "java_mod_client_manual": {
+          "title": "{mod_id}: players install by hand",
+          "explain": "The mod patches the game's Java code. Steam won't deliver it; every player needs a Java mod loader.",
+          "action": "Tell your players and give them instructions."
+        },
+        "local_mod_client_manual": {
+          "title": "{mod_id}: players install by hand",
+          "explain": "It's a local mod, not from the Workshop, so players don't get it automatically.",
+          "action": "Give players the mod files or find it on the Workshop."
+        },
+        "map_not_listed": {
+          "title": "Map {map} isn't enabled",
+          "explain": "{mod_id} adds a map that isn't in Map=.",
+          "action": "Turn the mod on again on the Mods screen; the map is added."
+        },
+        "vanilla_map_not_last": {
+          "title": "Main map isn't last",
+          "explain": "“Muldraugh, KY” must be last in Map=.",
+          "action": "Move it to the end of Map=."
+        },
+        "unknown_map": {
+          "title": "Unknown map {map}",
+          "explain": "No enabled mod adds it.",
+          "action": "Remove it from Map= or enable the mod that adds it."
+        },
+        "invalid_workshop_id": {
+          "title": "Invalid Workshop number: {value}",
+          "explain": "WorkshopItems= must contain numbers.",
+          "action": "Fix or remove this value."
+        },
+        "broken_mod_info": {
+          "title": "Broken mod.info",
+          "explain": "{folder}: {error}",
+          "action": "Reinstall this Workshop item."
+        }
+      }
     }
   },
   "mods": {
@@ -647,7 +829,37 @@
       "collection_game_version_differs": "The collection was made for game version {expected}, the server runs {actual}. Some mods may not work.",
       "collection_loader_differs": "The collection was made for {expected}, the server uses {actual}.",
       "unknown": "Problem “{code}”",
-      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it."
+      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it.",
+      "pz": {
+        "invalid_workshop_id": "WorkshopItems= contains “{value}”, which isn't a Workshop item number. The server will choke on it.",
+        "item_not_downloaded": "The server hasn't downloaded Workshop item {item} yet. It does that itself on next start.",
+        "mod_not_found": "Mod ID “{mod}” is enabled, but no downloaded Workshop item contains it. Add the item it comes from, or turn the mod off.",
+        "item_not_listed": "{mod} comes from item {item}, which isn't in WorkshopItems=. Players won't get it.",
+        "item_unused": "Item {item} is listed, but none of its mods is enabled. Players will download it for nothing.",
+        "ambiguous_mod_id": "Mod ID {mod} exists in several places ({sources}). The game picks one, maybe the wrong one.",
+        "needs_newer_game": "{mod} targets game version {required} or newer, the server runs {game}.",
+        "map_not_listed": "{mod} adds the map “{map}”, but it isn't in Map=. The map won't load without it.",
+        "vanilla_map_not_last": "“{map}” must be last in Map=, otherwise mod maps may not load.",
+        "unknown_map": "Map= lists “{map}”, but no enabled mod adds that map.",
+        "broken_mod_info": "Can't read mod.info in {folder}: {error}",
+        "dependency_enabled": "{mod} gets turned on too: {dependency_of} needs it.",
+        "ini_before_first_start": "The server hasn't started yet, so it has no settings file. Only the mod lists are written; the server adds the rest on first start.",
+        "downloads_on_start": "The server downloads new Workshop items itself on next start; players get them from Steam automatically when they join.",
+        "workshop_download_failed": "Couldn't download Workshop item {item}, so it's unknown which mods it has: {error}",
+        "mod_not_in_item": "Item {item} has no mod with ID “{mod}”.",
+        "choose_mods": "Item {item} contains several mods: {mods}. These are often variants of the same thing, so none was turned on. Switch on the ones you want after applying.",
+        "updates_on_restart": "{mod}: the server updates Workshop mods itself when it starts. Just restart it.",
+        "local_files_kept": "{mod} is turned off, but its files stay: you put them there yourself."
+      }
+    },
+    "workshop": {
+      "add_title": "Add a mod from the Workshop",
+      "add_label": "Workshop link or item number",
+      "add_placeholder": "https://steamcommunity.com/sharedfiles/filedetails/?id=…",
+      "add_button": "Add",
+      "add_hint": "Players get Workshop mods automatically. The server downloads them itself on next start.",
+      "add_invalid": "That doesn't look like a Workshop link or item number.",
+      "review_add": "Add Workshop item {item}"
     }
   }
 }

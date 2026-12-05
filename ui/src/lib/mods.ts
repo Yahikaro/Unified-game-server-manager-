@@ -21,6 +21,40 @@ export const ISSUE_CODES = [
   "file_modified",
 ] as const;
 
+/** Issue codes the Project Zomboid adapter adds (`mods.issue.pz.*`). */
+export const PZ_ISSUE_CODES = [
+  "invalid_workshop_id",
+  "item_not_downloaded",
+  "mod_not_found",
+  "item_not_listed",
+  "item_unused",
+  "ambiguous_mod_id",
+  "needs_newer_game",
+  "map_not_listed",
+  "vanilla_map_not_last",
+  "unknown_map",
+  "broken_mod_info",
+  "dependency_enabled",
+  "ini_before_first_start",
+  "downloads_on_start",
+  "workshop_download_failed",
+  "mod_not_in_item",
+  "choose_mods",
+  "updates_on_restart",
+  "local_files_kept",
+] as const;
+
+/**
+ * Workshop item id from a link (`...filedetails/?id=123`) or a bare number, like the
+ * adapter's `parse_workshop_ref`. `null` when it is neither.
+ */
+export function parseWorkshopRef(input: string): string | null {
+  const s = input.trim();
+  if (/^\d{1,20}$/.test(s)) return s;
+  const m = /[?&]id=(\d{1,20})/.exec(s);
+  return m ? m[1] : null;
+}
+
 export const MOD_ERROR_CODES = [
   "mods_unsafe_path",
   "mods_hash_mismatch",
