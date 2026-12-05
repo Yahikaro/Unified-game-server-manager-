@@ -7,12 +7,15 @@
 //! * [`collection`] — collections: create, export/import, clone, apply (diff).
 //! * [`history`] — install history and stored collections (SQLite).
 //! * [`transaction`] — backup before change, journaled apply, rollback on failure.
+//! * [`modrinth`] — Modrinth API client: search, versions, verified downloads.
 //! * [`service`] — operations on a configured server, used by the UI commands.
 
 pub mod collection;
 #[cfg(feature = "storage")]
 pub mod history;
 pub mod model;
+#[cfg(feature = "net")]
+pub mod modrinth;
 pub mod resolve;
 #[cfg(feature = "storage")]
 pub mod service;

@@ -17,7 +17,7 @@ bitflags.workspace = true
 dirs.workspace = true
 sha2.workspace = true
 hex.workspace = true
-tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync"], optional = true }
+tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync", "rt-multi-thread"], optional = true }
 reqwest = { version = "0.13", features = ["stream"], optional = true }
 futures-util = { version = "0.3", default-features = false, optional = true }
 sha1 = { version = "0.11", optional = true }

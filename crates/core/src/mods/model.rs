@@ -301,3 +301,44 @@ impl ApplyPlan {
         self.issues.iter().any(|i| i.level == WarningLevel::Error)
     }
 }
+
+/// A search request against a mod source (`ModPlatform::search`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct ModSearch {
+    pub query: String,
+    #[serde(default)]
+    pub offset: u32,
+    /// Page size; adapters clamp it to what the source allows.
+    #[serde(default)]
+    pub limit: u32,
+}
+
+/// One project found by a search. Search results are already filtered to the
+/// server's game version and loader by the adapter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModSearchHit {
+    /// Source and project id; `version` is always `None` (latest compatible).
+    pub r#ref: ModRef,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub author: Option<String>,
+    #[serde(default)]
+    pub downloads: Option<u64>,
+    #[serde(default)]
+    pub icon_url: Option<String>,
+    /// Classified from the source's own data, never assumed.
+    pub side: Side,
+    /// Set by the core: the project is already on the server.
+    #[serde(default)]
+    pub installed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct ModSearchPage {
+    pub hits: Vec<ModSearchHit>,
+    /// Total matches the source reports (may exceed `hits`).
+    pub total: u64,
+    pub offset: u32,
+}

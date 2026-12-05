@@ -11,7 +11,7 @@ use ugsm_core::mods::collection::ModCollection;
 use ugsm_core::mods::history::{CollectionSummary, HistoryEntry};
 use ugsm_core::mods::service::{self, ApplyOutcome, CollectionApplyPlan, InstalledView, ModEnv, ModServer};
 use ugsm_core::mods::version::UpdateInfo;
-use ugsm_core::mods::{ApplyPlan, ModChange, ModKey};
+use ugsm_core::mods::{ApplyPlan, ModChange, ModKey, ModSearch, ModSearchPage};
 
 /// Run `f` with a [`ModEnv`] built from the current state.
 fn with_env<T>(state: &AppState, f: impl FnOnce(&ModEnv) -> ugsm_core::Result<T>) -> CmdResult<T> {
@@ -35,6 +35,11 @@ pub async fn mods_servers(state: State<'_, AppState>) -> CmdResult<Vec<ModServer
 #[tauri::command]
 pub async fn mods_installed(state: State<'_, AppState>, server_id: String) -> CmdResult<InstalledView> {
     with_env(&state, |e| service::installed(e, &server_id))
+}
+
+#[tauri::command]
+pub async fn mods_search(state: State<'_, AppState>, server_id: String, query: ModSearch) -> CmdResult<ModSearchPage> {
+    with_env(&state, |e| service::search(e, &server_id, &query))
 }
 
 #[tauri::command]

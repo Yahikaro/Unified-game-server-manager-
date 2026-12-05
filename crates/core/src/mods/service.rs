@@ -263,6 +263,17 @@ pub fn installed(env: &ModEnv, server_id: &str) -> Result<InstalledView> {
     Ok(InstalledView { mods, issues })
 }
 
+/// Search the server's mod source; hits already on the server are marked.
+pub fn search(env: &ModEnv, server_id: &str, query: &ModSearch) -> Result<ModSearchPage> {
+    let b = bind(env, server_id)?;
+    let mut page = b.platform().search(&b.ctx, query)?;
+    let mods = b.platform().installed(&b.ctx)?;
+    for h in &mut page.hits {
+        h.installed = mods.iter().any(|m| m.r#ref.key() == h.r#ref.key());
+    }
+    Ok(page)
+}
+
 pub fn plan(env: &ModEnv, server_id: &str, changes: &[ModChange]) -> Result<ApplyPlan> {
     let b = bind(env, server_id)?;
     let (mods, _) = scan(&b)?;

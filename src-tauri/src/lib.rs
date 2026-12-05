@@ -137,6 +137,7 @@ pub fn run() {
             commands::hide_to_tray,
             mods_commands::mods_servers,
             mods_commands::mods_installed,
+            mods_commands::mods_search,
             mods_commands::mods_plan,
             mods_commands::mods_apply,
             mods_commands::mods_updates,

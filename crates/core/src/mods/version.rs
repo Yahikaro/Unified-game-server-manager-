@@ -110,10 +110,22 @@ pub fn is_compatible(v: &ModVersion, t: &ModTarget) -> bool {
         _ => true,
     };
     let loader_ok = match &t.loader {
-        Some(l) if !v.loaders.is_empty() => v.loaders.iter().any(|x| x.eq_ignore_ascii_case(l)),
+        Some(l) if !v.loaders.is_empty() => v.loaders.iter().any(|x| loader_runs(l, x)),
         _ => true,
     };
     game_ok && loader_ok
+}
+
+/// Whether a server running `server` loader can load content made for `content`.
+/// Besides an exact match: Paper runs Spigot and Bukkit plugins, Purpur runs
+/// Paper ones too, Quilt runs Fabric mods.
+pub fn loader_runs(server: &str, content: &str) -> bool {
+    let (s, c) = (server.to_ascii_lowercase(), content.to_ascii_lowercase());
+    s == c
+        || matches!(
+            (s.as_str(), c.as_str()),
+            ("paper", "spigot" | "bukkit") | ("purpur", "paper" | "spigot" | "bukkit") | ("quilt", "fabric")
+        )
 }
 
 /// Newest-first ordering: by label when both parse and differ, otherwise by

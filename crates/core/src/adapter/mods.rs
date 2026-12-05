@@ -50,6 +50,12 @@ pub trait ModPlatform: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// Find installable projects for this server (filtered to its game
+    /// version and loader). Sources without search return `Unsupported`.
+    fn search(&self, _ctx: &ModContext, _query: &ModSearch) -> Result<ModSearchPage> {
+        Err(crate::Error::Unsupported("mods.search"))
+    }
+
     /// Turn requested changes into file operations. Must not modify the server
     /// directory; may download into `ctx.cache_dir`. The core adds its own
     /// dependency/conflict issues on top of the adapter's.
