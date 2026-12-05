@@ -26,6 +26,12 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    /// The adapter does not implement this optional operation (key = feature).
+    #[error("not supported: {0}")]
+    Unsupported(&'static str),
+    /// A mod operation failed; `code` is a key under `errors.mods.*`.
+    #[error("mods: {code}: {message}")]
+    Mods { code: &'static str, message: String },
 }
 
 impl Error {
@@ -39,6 +45,8 @@ impl Error {
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            Error::Unsupported(_) => "unsupported",
+            Error::Mods { code, .. } => code,
         }
     }
 
