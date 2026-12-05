@@ -83,17 +83,27 @@ async fn create_install_start_stop() {
     assert_eq!(db.lock().unwrap().runtimes().unwrap().len(), 1);
 
     let t = Duration::from_secs(15);
-    let (mut c, _) = HostConnection::connect(&id, t).await.unwrap();
-    c.wait_for(t, |e| {
-        matches!(
-            e,
-            Event::Status {
-                status: ServerStatus::Running
-            }
-        )
-    })
-    .await
-    .unwrap();
+    let (mut c, hello) = HostConnection::connect(&id, t).await.unwrap();
+    // The server may already be running by the time we connect; then Hello carries it.
+    let running_at_hello = matches!(
+        hello,
+        Event::Hello {
+            status: ServerStatus::Running,
+            ..
+        }
+    );
+    if !running_at_hello {
+        c.wait_for(t, |e| {
+            matches!(
+                e,
+                Event::Status {
+                    status: ServerStatus::Running
+                }
+            )
+        })
+        .await
+        .unwrap();
+    }
     c.send(&Request::Stop).await.unwrap();
     let ex = c.wait_for(t, |e| matches!(e, Event::Exited { .. })).await.unwrap();
     assert_eq!(
