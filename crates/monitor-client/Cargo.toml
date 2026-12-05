@@ -1,0 +1,11 @@
+[package]
+name = "ugsm-monitor-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "UGSM side of the monitoring module: protocol client, launcher, install/update/remove from GitHub Releases"
+
+[dependencies]
+ugsm-monitor-proto = { path = "../monitor-proto" }
+serde.workspace = true
+serde_json.workspace = true

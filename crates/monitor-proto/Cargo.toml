@@ -1,0 +1,17 @@
+[package]
+name = "ugsm-monitor-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Wire protocol v1 between UGSM and the optional ugsm-monitor module (JSON-RPC 2.0, one message per line)"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+schemars = "1"
+
+[dev-dependencies]
+jsonschema = { version = "0.33", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory"] }
