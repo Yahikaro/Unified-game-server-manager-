@@ -46,6 +46,42 @@ export interface Bootstrap {
   paths: AppPaths;
   settings_recovered: boolean;
   games: GameEntry[];
+  /** UI text of installed game packages: lang → `games.<id>.<key>` → text. */
+  game_strings: Record<string, Record<string, string>>;
+}
+
+export type TileState = "ready" | "installed" | "update_available" | "available" | "unsupported_platform" | "needs_app_update" | "planned";
+
+export interface LibraryTile {
+  id: string;
+  title: { en: string; ru?: string | null };
+  accent: string;
+  glyph: string;
+  tags: string[];
+  state: TileState;
+  installed_version: string | null;
+  available_version: string | null;
+  download_size: number | null;
+  server_count: number;
+}
+
+export interface CatalogStatus {
+  source: "bundled" | "downloaded";
+  sequence: number;
+  checked_at: string | null;
+  last_error: string | null;
+  online_updates: boolean;
+}
+
+export interface LibraryView {
+  tiles: LibraryTile[];
+  status: CatalogStatus;
+}
+
+export interface LibraryUpdate {
+  library: LibraryView;
+  games: GameEntry[];
+  game_strings: Record<string, Record<string, string>>;
 }
 
 export interface SettingsSaved {

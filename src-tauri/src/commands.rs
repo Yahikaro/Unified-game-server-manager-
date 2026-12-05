@@ -64,9 +64,11 @@ pub struct Bootstrap {
     paths: AppPaths,
     settings_recovered: bool,
     games: Vec<GameEntry>,
+    /// UI text of installed game packages (`games.<id>.*`), per language.
+    game_strings: crate::catalog::GameStrings,
 }
 
-fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
+pub fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
     let counts = state.db.lock().unwrap().server_counts_by_game()?;
     Ok(state
         .manager
@@ -91,6 +93,7 @@ pub fn get_bootstrap(state: State<'_, AppState>) -> CmdResult<Bootstrap> {
         paths: state.paths.lock().unwrap().clone(),
         settings_recovered: state.settings_recovered,
         games: games(&state)?,
+        game_strings: crate::catalog::game_strings(&state.packages.lock().unwrap()),
     })
 }
 

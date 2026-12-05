@@ -1,6 +1,7 @@
 //! Tauri shell: windows, tray, single instance, commands. All logic lives in
 //! `ugsm-core`; this crate only wires it to the UI and to Windows.
 
+mod catalog;
 mod commands;
 mod i18n;
 mod servers;
@@ -69,7 +70,8 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
     }
 
     let db = Database::open(&paths.database_file())?;
-    Ok(AppState {
+    let catalog = ugsm_core::catalog::store::CatalogStore::for_paths(&paths);
+    let state = AppState {
         base,
         settings: Mutex::new(settings),
         paths: Mutex::new(paths),
@@ -83,7 +85,11 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
         host_exe: servers::host_exe_path(),
         logs,
         settings_recovered: loaded.recovered_from_corruption,
-    })
+        catalog,
+        packages: Default::default(),
+    };
+    catalog::load_installed(&state);
+    Ok(state)
 }
 
 pub fn run() {
@@ -126,10 +132,15 @@ pub fn run() {
             servers::console_backlog,
             servers::console_commands,
             servers::config_advice,
+            catalog::library_catalog,
+            catalog::refresh_catalog,
+            catalog::install_game_package,
+            catalog::remove_game_package,
         ])
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
             servers::reattach_all(app.handle().clone());
+            catalog::refresh_in_background(app.handle().clone());
             if !start_minimized {
                 show_main_window(app.handle());
             }

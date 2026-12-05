@@ -1,7 +1,9 @@
 // In-memory stand-in for the Rust backend, used only outside Tauri during
 // development. It mirrors command shapes, not behavior.
 
-import type { Bootstrap, ConfigField, HostEvent, ServerStatus, ServerView, Settings } from "./types";
+import type { Bootstrap, ConfigField, GameEntry, HostEvent, LibraryTile, LibraryUpdate, LibraryView, ServerStatus, ServerView, Settings } from "./types";
+import catalogJson from "../../../catalog/catalog.json";
+import terrariaPackage from "../../../catalog/packages/terraria/1.0.0.json";
 
 let settings: Settings = {
   schema_version: 1,
@@ -41,9 +43,11 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
         settings,
         paths,
         settings_recovered: false,
+        game_strings: packageStrings(),
         games: params.has("empty")
           ? []
           : [
+              ...packageGames(),
               {
                 id: "minecraft-java",
                 title_key: "games.minecraft-java.title",
@@ -83,7 +87,23 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
       return undefined;
     case "list_servers":
       return servers.map((s) => ({ ...s }));
+    case "library_catalog":
+      return libraryView();
+    case "refresh_catalog":
+      await sleep(600);
+      return libraryView();
+    case "install_game_package": {
+      await sleep(1200);
+      const id = args!.gameId as string;
+      if (id !== "terraria") throw { code: "catalog.not_installable", message: id };
+      installedPackages.add(id);
+      return libraryUpdate();
+    }
+    case "remove_game_package":
+      installedPackages.delete(args!.gameId as string);
+      return libraryUpdate();
     case "game_versions": {
+      if (args?.gameId === "terraria") return { variants: [], versions: [{ id: terrariaPackage.game_version, stable: true }] };
       const variant = (args?.variant as string | null) ?? "vanilla";
       return {
         variants: ["vanilla", "paper", "fabric"].map((id) => ({
@@ -98,6 +118,24 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
       };
     }
     case "install_preview":
+      if ((args!.request as { game_id: string }).game_id === "terraria")
+        return {
+          root: "C:\\Users\\you\\Documents\\UGSM Servers\\" + ((args!.request as { name: string }).name || "server"),
+          steps: 3,
+          download_bytes: 57_392_309,
+          disk_bytes: 314_572_800,
+          agreements: [],
+          free_disk_bytes: 182_000_000_000,
+          fields: terrariaPackage.config.fields.map((f) => ({
+            id: f.id,
+            label_key: `games.terraria.fields.${f.id}`,
+            kind: f.kind,
+            level: f.level,
+            location: { kind: "file", path: f.file, format: "cfg", key: f.key },
+            default: f.default,
+            needs_restart: true,
+          })) as ConfigField[],
+        };
       return {
         root: "C:\\Users\\you\\Documents\\UGSM Servers\\" + ((args!.request as { name: string }).name || "server"),
         steps: 3,
@@ -162,6 +200,92 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
     default:
       throw { code: "unknown_command", message: cmd };
   }
+}
+
+// ---- simulated catalog -------------------------------------------------
+// `?catalog=offline` shows a failed check, `?catalog=fresh` a downloaded catalog,
+// `?installed` starts with the Terraria package installed.
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const builtinIds = ["minecraft-java", "test-game"];
+const installedPackages = new Set<string>(params.has("installed") ? ["terraria"] : []);
+
+type CatalogGameJson = (typeof catalogJson.games)[number] & { support: { kind: string; version?: string; size?: number } };
+
+function packageGames(): GameEntry[] {
+  return [...installedPackages].map((id) => ({
+    id,
+    title_key: `games.${id}.title`,
+    artwork: id,
+    accent_hex: terrariaPackage.accent,
+    limitations: terrariaPackage.limitations.map((l) => ({ key: `games.${id}.limitations.${l}` })),
+    capabilities: ["LIFECYCLE", "INSTALL", "CONFIG", "CONSOLE_INPUT", "VERSIONS"],
+    server_count: servers.filter((s) => s.game_id === id).length,
+  }));
+}
+
+function packageStrings(): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  if (!installedPackages.has("terraria")) return out;
+  for (const [lang, dict] of Object.entries(terrariaPackage.strings)) {
+    out[lang] = Object.fromEntries(Object.entries(dict).map(([k, v]) => [`games.terraria.${k}`, v]));
+  }
+  return out;
+}
+
+function libraryView(): LibraryView {
+  const mode = params.get("catalog");
+  const tiles: LibraryTile[] = (catalogJson.games as CatalogGameJson[]).map((g) => {
+    const pkg = g.support.kind === "package" ? g.support : null;
+    const state = builtinIds.includes(g.id)
+      ? "ready"
+      : installedPackages.has(g.id)
+        ? "installed"
+        : pkg
+          ? "available"
+          : "planned";
+    return {
+      id: g.id,
+      title: g.title,
+      accent: g.accent,
+      glyph: g.glyph,
+      tags: g.tags,
+      state,
+      installed_version: installedPackages.has(g.id) ? (pkg?.version ?? null) : null,
+      available_version: pkg?.version ?? null,
+      download_size: pkg?.size ?? null,
+      server_count: servers.filter((s) => s.game_id === g.id).length,
+    };
+  });
+  return {
+    tiles,
+    status: {
+      source: mode === "fresh" ? "downloaded" : "bundled",
+      sequence: catalogJson.sequence,
+      checked_at: mode === "fresh" ? new Date().toISOString() : null,
+      last_error: mode === "offline" ? "catalog.network" : null,
+      online_updates: mode === "fresh" || mode === "offline",
+    },
+  };
+}
+
+function libraryUpdate(): LibraryUpdate {
+  const boot = { games: [...packageGames()] };
+  return { library: libraryView(), games: [...boot.games, ...devBuiltinGames()], game_strings: packageStrings() };
+}
+
+function devBuiltinGames(): GameEntry[] {
+  return [
+    {
+      id: "minecraft-java",
+      title_key: "games.minecraft-java.title",
+      artwork: "minecraft-java",
+      accent_hex: "#6cbf5a",
+      limitations: [],
+      capabilities: ["LIFECYCLE", "INSTALL", "CONFIG", "CONSOLE_INPUT", "LOG_PARSING", "SAFE_SAVE", "VERSIONS"],
+      server_count: servers.filter((s) => s.game_id === "minecraft-java").length,
+    },
+  ];
 }
 
 // ---- simulated servers -------------------------------------------------

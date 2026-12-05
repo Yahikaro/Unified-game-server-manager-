@@ -6,6 +6,8 @@
 pub mod adapter;
 #[cfg(feature = "net")]
 pub mod adapters;
+#[cfg(feature = "net")]
+pub mod catalog;
 pub mod error;
 pub mod fsutil;
 #[cfg(feature = "host-client")]

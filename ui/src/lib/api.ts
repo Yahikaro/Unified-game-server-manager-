@@ -10,6 +10,8 @@ import type {
   CreateRequest,
   FolderKind,
   InstallPreview,
+  LibraryUpdate,
+  LibraryView,
   LogFileInfo,
   Recommendation,
   ServerView,
@@ -52,6 +54,10 @@ export const api = {
     call<Recommendation[]>("config_advice", { gameId, variant, values }),
   serverConfig: (serverId: string) => call<ConfigView>("server_config", { serverId }),
   saveServerConfig: (serverId: string, values: Record<string, unknown>) => call<void>("save_server_config", { serverId, values }),
+  libraryCatalog: () => call<LibraryView>("library_catalog"),
+  refreshCatalog: () => call<LibraryView>("refresh_catalog"),
+  installGamePackage: (gameId: string) => call<LibraryUpdate>("install_game_package", { gameId }),
+  removeGamePackage: (gameId: string) => call<LibraryUpdate>("remove_game_package", { gameId }),
   pickFolder: async (): Promise<string | null> => {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");

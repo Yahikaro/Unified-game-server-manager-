@@ -33,6 +33,9 @@ pub enum Error {
     #[cfg(feature = "net")]
     #[error(transparent)]
     Net(#[from] crate::net::NetError),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Catalog(#[from] crate::catalog::store::StoreError),
     #[error("invalid input for {field}: {reason}")]
     InvalidInput { field: &'static str, reason: String },
 }
@@ -53,6 +56,8 @@ impl Error {
             Error::Install(e) => e.code(),
             #[cfg(feature = "net")]
             Error::Net(_) => "install.network",
+            #[cfg(feature = "net")]
+            Error::Catalog(e) => e.code(),
             Error::InvalidInput { .. } => "invalid_input",
         }
     }
