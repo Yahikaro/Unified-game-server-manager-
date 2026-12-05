@@ -18,6 +18,7 @@ export const ISSUE_CODES = [
   "collection_wrong_game",
   "collection_game_version_differs",
   "collection_loader_differs",
+  "file_modified",
 ] as const;
 
 export const MOD_ERROR_CODES = [
@@ -34,6 +35,12 @@ export const MOD_ERROR_CODES = [
   "collection_duplicate",
   "collection_bad_load_order",
   "unsupported",
+  "mods_nothing_to_do",
+  "mods_backup_gone",
+  "mods_not_installed",
+  "mods_already_installed",
+  "mods_server_not_found",
+  "collection_not_found",
 ] as const;
 
 export const keyStr = (k: ModKey) => `${k.source}:${k.project}`;

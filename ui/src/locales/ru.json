@@ -164,7 +164,13 @@
     "collection_invalid": "Этот файл не коллекция UGSM или он повреждён.",
     "collection_duplicate": "Такая коллекция уже есть в списке.",
     "collection_bad_load_order": "В порядке загрузки коллекции есть моды, которых в ней нет.",
-    "unsupported": "Модуль игры этого не умеет."
+    "unsupported": "Модуль игры этого не умеет.",
+    "mods_nothing_to_do": "Тут нечего менять: на диске всё уже так.",
+    "mods_backup_gone": "Копии этого изменения больше нет: хранятся только две последние. Откатить его отсюда не выйдет.",
+    "mods_not_installed": "Этого мода на сервере уже нет. Обнови список.",
+    "mods_already_installed": "Этот мод уже стоит на сервере.",
+    "mods_server_not_found": "Сервер не найден. Возможно, его удалили.",
+    "collection_not_found": "Такой коллекции больше нет."
   },
   "common": {
     "close": "Закрыть",
@@ -386,7 +392,8 @@
       "collection_wrong_game": "Коллекция «{collection}» для другой игры, к «{server}» её не применить.",
       "collection_game_version_differs": "Коллекция собрана для версии игры {expected}, а на сервере {actual}. Часть модов может не заработать.",
       "collection_loader_differs": "Коллекция собрана под {expected}, а на сервере {actual}.",
-      "unknown": "Проблема «{code}»"
+      "unknown": "Проблема «{code}»",
+      "file_modified": "{mod}: файлы мода изменили вручную после установки через UGSM."
     }
   }
 }

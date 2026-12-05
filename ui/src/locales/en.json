@@ -164,7 +164,13 @@
     "collection_invalid": "This file isn't a UGSM collection, or it's damaged.",
     "collection_duplicate": "This collection is already in the list.",
     "collection_bad_load_order": "The collection's load order lists mods that aren't in it.",
-    "unsupported": "The game module can't do this."
+    "unsupported": "The game module can't do this.",
+    "mods_nothing_to_do": "Nothing to change: the files already match.",
+    "mods_backup_gone": "The backup of this change is gone (only the last two are kept), so it can't be undone from here.",
+    "mods_not_installed": "This mod is no longer on the server. Refresh the list.",
+    "mods_already_installed": "This mod is already installed.",
+    "mods_server_not_found": "Server not found. It may have been removed.",
+    "collection_not_found": "This collection no longer exists."
   },
   "common": {
     "close": "Close",
@@ -386,7 +392,8 @@
       "collection_wrong_game": "“{collection}” is for a different game and can't be applied to {server}.",
       "collection_game_version_differs": "The collection was made for game version {expected}, the server runs {actual}. Some mods may not work.",
       "collection_loader_differs": "The collection was made for {expected}, the server uses {actual}.",
-      "unknown": "Problem “{code}”"
+      "unknown": "Problem “{code}”",
+      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it."
     }
   }
 }
