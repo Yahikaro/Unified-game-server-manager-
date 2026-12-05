@@ -142,6 +142,54 @@
 | `ConsoleInput::suggested_commands` | `save`, `players`, `servermsg` |
 | `OutputParser::parse_line` | `output::parse_line` (`PlayerJoined`/`PlayerLeft`/`SaveFinished`→`Saved`/`Error`) |
 | `SaveControl` | freeze `["save"]`, marker `"Saving finish"`, thaw `[]` |
-| позже: `RemoteConsole`, `PlayerInfo`, `ModPlatform`, `GameDiagnostics`, `VersionCatalog` | `rcon`, `output::parse_players`, `mods`, `diagnostics`, `steamcmd::parse_branches` |
+| `ModPlatform` (`GameAdapter::mods`) | `core_mods` поверх `mods` + `workshop` |
+| `BackupProvider` (`GameAdapter::backups`) | `core_maintenance` поверх `backup::target` |
+| `DiagnosticsProvider` (`GameAdapter::diagnostics`) | `core_maintenance` поверх `diagnostics::run` |
+| позже: `RemoteConsole`, `PlayerInfo`, `VersionCatalog` | `rcon`, `output::parse_players`, `steamcmd::parse_branches` |
 
-Предложение для ядра (передано в поток архитектуры): поле `client_delivery: Automatic | Manual | Unknown` у установленного мода.
+Предложение для ядра (передано в поток архитектуры): поле `client_delivery: Automatic | Manual | Unknown` у установленного мода. (Принято в Фазе 4.)
+
+## Моды, бэкапы и диагностика через ядро
+
+### `ModPlatform` (`core_mods.rs`)
+
+**Ключи.** Workshop-мод: источник `steam-workshop`, проект `<id предмета>/<Mod ID>` (в одном предмете бывает несколько модов, включаются по отдельности; id предмета в ключе позволяет коллекции воспроизвести мод на другом сервере). Запрос установки принимает `<id>`, ссылку Workshop или `<id>/<Mod ID>`. Локальный мод (`server/mods`, `data/mods`): `local`, проект `<Mod ID>`. Mod ID из `Mods=`, которого нет ни в одном скачанном предмете: `steam-workshop`, проект `<Mod ID>`.
+
+**Что видит ядро.** `installed()` = включённые моды в порядке `Mods=`, затем выключенные моды из предметов `WorkshopItems=` и локальные. Зависимости (`require=`, `incompatible=`) и подсказки порядка (`loadModAfter/Before`) переводятся в ключи ядра, поэтому «нет зависимости», «зависимость выключена», «несовместимы», «нарушен порядок», «цикл» считает ядро. Сторона всегда `Both` (через `side::classify` с `game_requires_client_copy`); доставка: Workshop → `Automatic`, Java-мод и локальный → `Manual` (ядро выдаёт «игрокам нужно поставить самим»). Версия = `timeupdated` из `appworkshop_108600.acf`, подпись версии = `modversion=` из `mod.info`.
+
+**Изменение.** Пишется только `data/Server/<имя>.ini` (`WorkshopItems=`, `Mods=`, `Map=`) одной операцией `WriteText`; бэкап затронутого файла, журнал и откат делает ядро. Стиль `Mods=` и всё остальное в файле (комментарии, CRLF) сохраняются.
+
+- Установка предмета: если его нет ни на сервере, ни в кэше, он скачивается SteamCMD `workshop_download_item 108600 <id>` (anonymous) **в кэш модов** `<temp>/mods/steam-workshop`, не в сервер. Это нужно только чтобы узнать Mod ID, зависимости и карты. Сам сервер скачает предмет при следующем запуске, игроки получат его от Steam при подключении.
+- Один мод в предмете → включается. Несколько → ничего не включается (часто это варианты, например «Lite»), предупреждение `pz.choose_mods`, моды видны выключенными.
+- Включение мода включает и его `require=`, если они уже скачаны (инфо `pz.dependency_enabled`). Если зависимость не скачана, ядро показывает ошибку `missing_dependency`: по Mod ID нельзя узнать, в каком предмете он лежит, без ключа Steam Web API.
+- Карты мода вставляются в `Map=` перед `Muldraugh, KY`.
+- Удаление: Mod ID убирается из `Mods=`, предмет из `WorkshopItems=` убирается, только если в нём не осталось включённых модов; карты мода убираются. Выключение оставляет предмет в списке (мод остаётся виден выключенным). Файлы локальных модов не удаляются никогда.
+- Новые моды ставятся в порядок стабильной топологической сортировкой (существующий порядок меняется минимально).
+- «Обновить» ничего не пишет: Workshop всегда отдаёт последнюю версию, сервер обновляет предметы при запуске (`pz.updates_on_restart`). Проверка обновлений: `time_updated` из `GetPublishedFileDetails` (без ключа, кэш 5 минут) против `timeupdated` из acf.
+- Порядок загрузки: `plan_load_order` переписывает `Mods=`; новый порядок должен перечислять все включённые моды.
+
+**Доступ к Steam** — трейт `workshop::WorkshopBackend`. `SystemWorkshop` (фича `net`, по умолчанию) берёт SteamCMD из `<runtimes>/steamcmd` (там его держит установщик) и делает HTTP через `ureq` (блокирующий, без tokio: команды модов синхронные). `OfflineWorkshop` (`ProjectZomboid::new()`) работает только с тем, что уже на диске.
+
+### `BackupProvider`
+
+| id | Состав (от корня экземпляра) | Расписание | Перед изменениями |
+|---|---|---|---|
+| `world` | `data/Saves/Multiplayer/<имя>`, `data/db/<имя>.db`, `data/Server/<имя>.ini`, `_SandboxVars.lua`, `_spawnregions.lua`, `_spawnpoints.lua` | раз в час | нет |
+| `server` («Сервер без файлов игры») | `data/` без `Logs/`, `backups/`, `server-console.txt` | вручную | да |
+
+Файлы игры (`server/`) не бэкапятся: SteamCMD их переустанавливает.
+
+### `DiagnosticsProvider`
+
+- `ports`: `DefaultPort`, `UDPPort` (UDP) и `RCONPort` (TCP, если задан `RCONPassword`) с ключом в ini, чтобы ядро могло предложить исправление «сменить порт». Пока ini нет (сервер не запускался), исправление не предлагается.
+- `required_paths`: `server/projectzomboid.jar`, `server/jre64/bin/java(.exe)` (PZ несёт свою Java, системная не нужна), `data/` (можно создать).
+- `extra_checks`: проверки `diagnostics::run` с кодами `pz.<код>` (тексты в `diag.pz.*`): ini, `-Xmx` против памяти ПК, моды (`pz.mods.*`), разбор `server-console.txt` прошлого запуска. Порты, файлы игры и права проверяет ядро, здесь они пропускаются. Исправления из `diagnostics::Fix` пока не передаются: у `AdapterFinding` нет поля для них.
+
+### Что не проверено на настоящем сервере
+
+- SteamCMD `workshop_download_item 108600` анонимно и строки его вывода (`Success. Downloaded item …`, `ERROR! Download item … failed`).
+- Набор полей ответа `GetPublishedFileDetails` (`time_updated`, `consumer_app_id`, `result`).
+- Что сервер B42 принимает `ini`, записанный до первого запуска (только списки модов), и дописывает остальное.
+- Скачивание сервером предметов из `WorkshopItems=` при старте и обновление при перезапуске (описано в документации игры, на DS B42 не прогонялось).
+
+Проверка на копии реального сервера пользователя — тест `tests/real_install.rs::real_server_through_core` (переменные `PZ_REAL_DATA`, `PZ_REAL_SERVER`, `PZ_REAL_STEAM`; копируются только `mod.info` и ini во временную папку).
