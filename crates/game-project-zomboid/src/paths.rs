@@ -190,6 +190,6 @@ mod tests {
             .workshop_content()
             .ends_with("steamapps/workshop/content/108600"));
         assert!(has_non_ascii(Path::new("C:/Users/Марк/Zomboid")));
-        assert!(!has_non_ascii(Path::new("C:/Users/Mark/Zomboid")));
+        assert!(!has_non_ascii(Path::new("C:/Users/Player/Zomboid")));
     }
 }
