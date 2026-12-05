@@ -26,6 +26,10 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    /// A failed operation with its own localized explanation
+    /// (`errors.<code>`), e.g. `backup_no_space`, `restore_server_running`.
+    #[error("{code}: {detail}")]
+    Op { code: &'static str, detail: String },
 }
 
 impl Error {
@@ -39,6 +43,14 @@ impl Error {
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            Error::Op { code, .. } => code,
+        }
+    }
+
+    pub fn op(code: &'static str, detail: impl Into<String>) -> Self {
+        Error::Op {
+            code,
+            detail: detail.into(),
         }
     }
 

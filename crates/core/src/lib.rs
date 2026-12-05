@@ -4,6 +4,8 @@
 //! tested with `cargo test` on any OS. See `docs/architecture/02-overview.md`.
 
 pub mod adapter;
+pub mod backup;
+pub mod diagnostics;
 pub mod error;
 pub mod fsutil;
 pub mod instance;

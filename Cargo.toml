@@ -19,6 +19,10 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 bitflags = { version = "2", features = ["serde"] }
 dirs = "6"
 tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+sha2 = "0.11"
+fs4 = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 [profile.release]
 lto = true
