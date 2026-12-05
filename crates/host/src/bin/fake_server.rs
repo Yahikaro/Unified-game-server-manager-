@@ -14,9 +14,14 @@ static IGNORE: AtomicBool = AtomicBool::new(false);
 
 #[cfg(unix)]
 extern "C" fn on_sigint(_: i32) {
+    // Only async-signal-safe calls here: println! could re-enter the stdout lock
+    // held by the main thread and abort the process.
     if !IGNORE.load(Ordering::SeqCst) {
-        println!("SAVING");
-        std::process::exit(0);
+        let msg = b"SAVING\n";
+        unsafe {
+            libc::write(1, msg.as_ptr().cast(), msg.len());
+            libc::_exit(0);
+        }
     }
 }
 
