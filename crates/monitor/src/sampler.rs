@@ -75,8 +75,10 @@ pub struct Sampler {
     temps_at: Option<Instant>,
     last_at: Instant,
     scan_at: Option<Instant>,
-    /// pid -> (start time, matched rule index)
-    detected: HashMap<u32, (u64, Option<usize>)>,
+    /// pid -> (start time, name hash, matched rule index). The name is part of
+    /// the key because a forked child keeps its pid and start time across
+    /// `exec`, so a launcher that forks and then execs `java` must be re-checked.
+    detected: HashMap<u32, (u64, u64, Option<usize>)>,
     procs: HashMap<u32, ProcPrev>,
     capabilities: Vec<Capability>,
 }
@@ -221,13 +223,14 @@ impl Sampler {
             }
             present.insert(pid);
             let start = p.start_time();
-            if self.detected.get(&pid).is_some_and(|(s, _)| *s == start) {
+            let name = name_hash(p.name());
+            if self.detected.get(&pid).is_some_and(|(s, n, _)| *s == start && *n == name) {
                 continue;
             }
             if clients::is_candidate(&p.name().to_string_lossy()) {
                 candidates.push(Pid::from_u32(pid));
             } else {
-                self.detected.insert(pid, (start, None));
+                self.detected.insert(pid, (start, name, None));
             }
         }
         if !candidates.is_empty() {
@@ -236,8 +239,8 @@ impl Sampler {
                 false,
                 ProcessRefreshKind::nothing()
                     .without_tasks()
-                    .with_exe(UpdateKind::OnlyIfNotSet)
-                    .with_cmd(UpdateKind::OnlyIfNotSet),
+                    .with_exe(UpdateKind::Always)
+                    .with_cmd(UpdateKind::Always),
             );
             for pid in candidates {
                 let Some(p) = self.sys.process(pid) else { continue };
@@ -248,7 +251,8 @@ impl Sampler {
                     .unwrap_or_else(|| p.name().to_string_lossy().into_owned());
                 let cmd: Vec<String> = p.cmd().iter().map(|a| a.to_string_lossy().into_owned()).collect();
                 let rule = clients::match_client(&exe, &cmd).map(|r| clients::RULES.iter().position(|x| std::ptr::eq(x, r)));
-                self.detected.insert(pid.as_u32(), (p.start_time(), rule.flatten()));
+                self.detected
+                    .insert(pid.as_u32(), (p.start_time(), name_hash(p.name()), rule.flatten()));
             }
         }
         self.detected.retain(|pid, _| present.contains(pid));
@@ -304,7 +308,7 @@ impl Sampler {
             .detected
             .iter()
             .filter(|(pid, _)| !watched.contains_key(pid))
-            .filter_map(|(pid, (_, r))| r.map(|r| (*pid, r)))
+            .filter_map(|(pid, (_, _, r))| r.map(|r| (*pid, r)))
             .collect();
 
         // Watched processes and clients: only these get cpu/mem/disk refreshed.
@@ -535,6 +539,13 @@ pub fn history_values(s: &Snapshot) -> Values {
     ];
     debug_assert_eq!(v.len(), history::N);
     v
+}
+
+fn name_hash(name: &std::ffi::OsStr) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    name.hash(&mut h);
+    h.finish()
 }
 
 #[cfg(test)]

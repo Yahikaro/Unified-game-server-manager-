@@ -148,7 +148,17 @@ fn fake_minecraft_client(dir: &Path) -> Child {
             .stdout(Stdio::null())
             .spawn()
         {
-            Ok(c) => return c,
+            Ok(c) => {
+                // Wait until the child has exec'd, so the module sees `java`, not our fork.
+                let comm = format!("/proc/{}/comm", c.id());
+                for _ in 0..100 {
+                    if std::fs::read_to_string(&comm).is_ok_and(|n| n.trim() == "java") {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                return c;
+            }
             Err(e) if e.raw_os_error() == Some(26) => std::thread::sleep(Duration::from_millis(20)),
             Err(e) => panic!("spawn fake client: {e}"),
         }
