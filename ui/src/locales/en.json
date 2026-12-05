@@ -70,6 +70,20 @@
         "fabric": "Fabric",
         "fabric_hint": "Lightweight mod loader for Fabric mods"
       }
+    },
+    "valheim": {
+      "title": "Valheim",
+      "variant": {
+        "vanilla": "Vanilla",
+        "vanilla_hint": "The server as is, no mods. Works for everyone, including Xbox via crossplay",
+        "bepinex": "With BepInEx",
+        "bepinex_hint": "Also installs the BepInEx mod loader (from Thunderstore) so you can add mods"
+      },
+      "limitations": {
+        "no_console": "No console commands: kick, ban and the rest are typed in-game with F5 (admins from adminlist.txt).",
+        "ctrl_c": "The world is saved only on a normal stop. \"Force stop\" loses everything since the last autosave.",
+        "live_backup": "A backup of a running server holds the last autosave: a save cannot be triggered from outside."
+      }
     }
   },
   "upcoming": {
@@ -184,6 +198,21 @@
       "tool_failed": "The installer failed: {message}",
       "io": "Couldn't write server files: {message}",
       "cancelled": "Install cancelled"
+    },
+    "valheim": {
+      "not_installed": "Valheim server is not installed in the server folder ({message}). Reinstall it.",
+      "name_empty": "Enter the name shown in the server list.",
+      "world_empty": "Enter a world name.",
+      "world_too_long": "The world name can be at most 20 characters.",
+      "world_bad_chars": "A world name cannot contain < > : \" / \\ | ? * or end with a dot or space.",
+      "name_equals_world": "The server name and the world name must differ.",
+      "password_required_public": "A public server needs a password: everyone sees it in the server list.",
+      "password_too_short": "The password must be at least 5 characters, or Valheim won't start.",
+      "password_contains_name": "The password must not contain the server name, or Valheim won't start.",
+      "password_contains_world": "The password must not contain the world name.",
+      "port_range": "The port must be 1–65533: Valheim also uses the next one.",
+      "save_after_backup": "The save interval must be shorter than the game's backup intervals.",
+      "backup_order": "The game's first backup must come before the others (short interval below long)."
     }
   },
   "common": {
@@ -200,7 +229,8 @@
       "mb": "MB",
       "gb": "GB"
     },
-    "mb": "MB"
+    "mb": "MB",
+    "min": "min"
   },
   "servers": {
     "create": "Create server",
@@ -237,7 +267,8 @@
     "save": "Save",
     "discard": "Discard changes",
     "unsaved": "Changed fields: {n}",
-    "saved": "Saved"
+    "saved": "Saved",
+    "console_readonly": "This server takes no console commands: only its output is shown here. The game's limitations are listed in the library."
   },
   "wizard": {
     "steps": "Server creation steps",
@@ -274,7 +305,8 @@
       "java": "Installing Java",
       "steamcmd": "Preparing SteamCMD",
       "run": "Running the installer",
-      "write": "Writing settings"
+      "write": "Writing settings",
+      "extract": "Downloading and unpacking"
     }
   },
   "config": {
@@ -315,6 +347,76 @@
       "enable_rcon": "Enable RCON",
       "rcon_port": "RCON port",
       "rcon_password": "RCON password"
+    },
+    "valheim": {
+      "server_name": "Name in the server list",
+      "world": "World",
+      "password": "Password",
+      "port": "Port (UDP)",
+      "public": "Show in the server list",
+      "crossplay": "Crossplay (Xbox, Game Pass)",
+      "preset": "World difficulty (preset)",
+      "preset_options": {
+        "keep": "Keep the world's setting",
+        "normal": "Normal",
+        "casual": "Casual",
+        "easy": "Easy",
+        "hard": "Hard",
+        "hardcore": "Hardcore",
+        "immersive": "Immersive",
+        "hammer": "Hammer (building)"
+      },
+      "modifier_combat": "Combat",
+      "modifier_combat_options": {
+        "keep": "Keep the world's setting",
+        "veryeasy": "Very easy",
+        "easy": "Easy",
+        "hard": "Hard",
+        "veryhard": "Very hard"
+      },
+      "modifier_deathpenalty": "Death penalty",
+      "modifier_deathpenalty_options": {
+        "keep": "Keep the world's setting",
+        "casual": "Casual",
+        "veryeasy": "Very easy",
+        "easy": "Easy",
+        "hard": "Hard",
+        "hardcore": "Hardcore"
+      },
+      "modifier_resources": "Resources",
+      "modifier_resources_options": {
+        "keep": "Keep the world's setting",
+        "muchless": "Much less",
+        "less": "Less",
+        "more": "More",
+        "muchmore": "Much more",
+        "most": "Most"
+      },
+      "modifier_raids": "Raids",
+      "modifier_raids_options": {
+        "keep": "Keep the world's setting",
+        "none": "None",
+        "muchless": "Much less",
+        "less": "Less",
+        "more": "More",
+        "muchmore": "Much more"
+      },
+      "modifier_portals": "Portals",
+      "modifier_portals_options": {
+        "keep": "Keep the world's setting",
+        "casual": "Everything goes",
+        "hard": "No boss portals",
+        "veryhard": "No portals"
+      },
+      "key_nobuildcost": "Free building",
+      "key_playerevents": "Raids based on player progress",
+      "key_passivemobs": "Passive enemies",
+      "key_nomap": "No map",
+      "save_interval_min": "Autosave every",
+      "backups": "Game's own backups (count)",
+      "backup_short_min": "Game's first backup after",
+      "backup_long_min": "Game's next backups every",
+      "instance_id": "Instance ID (PlayFab)"
     }
   },
   "console": {

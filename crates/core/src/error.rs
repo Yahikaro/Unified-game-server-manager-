@@ -35,6 +35,10 @@ pub enum Error {
     Net(#[from] crate::net::NetError),
     #[error("invalid input for {field}: {reason}")]
     InvalidInput { field: &'static str, reason: String },
+    /// A failed operation with its own localized explanation
+    /// (`errors.<code>`), e.g. `valheim.password_too_short`.
+    #[error("{code}: {detail}")]
+    Op { code: &'static str, detail: String },
 }
 
 impl Error {
@@ -54,6 +58,14 @@ impl Error {
             #[cfg(feature = "net")]
             Error::Net(_) => "install.network",
             Error::InvalidInput { .. } => "invalid_input",
+            Error::Op { code, .. } => code,
+        }
+    }
+
+    pub fn op(code: &'static str, detail: impl Into<String>) -> Self {
+        Error::Op {
+            code,
+            detail: detail.into(),
         }
     }
 

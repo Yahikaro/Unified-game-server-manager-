@@ -219,3 +219,46 @@ async fn wrong_protocol_is_rejected() {
     c.send(&Request::Stop).await.unwrap();
     c.wait_for(T, |e| matches!(e, Event::Exited { .. })).await.unwrap();
 }
+
+/// The Valheim adapter's real launch spec and Ctrl+C stop, run through the
+/// host with the fake server standing in for `valheim_server`.
+#[tokio::test]
+async fn valheim_launch_spec_runs_and_stops_with_ctrl_c() {
+    use ugsm_core::adapter::GameAdapter;
+    use ugsm_core::adapter::lifecycle::LaunchContext;
+    use ugsm_core::adapters::valheim::{Valheim, layout};
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Мой сервер");
+    let exe = root.join(layout::SERVER_DIR).join(layout::server_exe(cfg!(windows)));
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_fake-server"), &exe).unwrap();
+
+    let manifest: ugsm_core::instance::InstanceManifest = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "vh", "game_id": "valheim", "name": "Vikings",
+        "created_at": "2026-12-05T00:00:00Z",
+        "config": {"basic": {"password": "hunter22", "world": "Midgard"}}
+    }))
+    .unwrap();
+    let v = Valheim::new();
+    let lc = v.lifecycle();
+    let ctx = LaunchContext {
+        instance_root: root.clone(),
+        runtimes_dir: dir.path().join("rt"),
+    };
+    let launch = lc.launch_spec(&manifest, &ctx).unwrap();
+    assert!(root.join(layout::SAVE_DIR).is_dir());
+
+    let id = unique_id("valheim");
+    let mut s = spec(dir.path(), &id, &[], lc.stop_strategy(&manifest));
+    s.launch = launch;
+    spawn_host(Path::new(env!("CARGO_BIN_EXE_ugsm-host")), &s, &dir.path().join("spec.json")).unwrap();
+    let (mut c, _) = HostConnection::connect(&id, T).await.unwrap();
+    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
+    c.send(&Request::Stop).await.unwrap();
+    c.wait_for(T, |e| matches!(e, Event::Output { line, .. } if line == "SAVING"))
+        .await
+        .unwrap();
+    let exited = c.wait_for(T, |e| matches!(e, Event::Exited { .. })).await.unwrap();
+    assert!(matches!(exited, Event::Exited { expected: true, .. }), "{exited:?}");
+}

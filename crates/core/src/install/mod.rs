@@ -138,6 +138,40 @@ pub async fn execute(
                 let cached = env.cache.fetch(env.fetcher, url, checksum.as_ref(), &name, &cb).await?;
                 place(&cached, &resolve(env.instance_root, dest))?;
             }
+            InstallStep::Extract {
+                url,
+                sha256,
+                subdir,
+                dest,
+            } => {
+                let name = url
+                    .trim_end_matches('/')
+                    .rsplit('/')
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect::<Vec<_>>()
+                    .join("-")
+                    + ".zip";
+                let checksum = sha256.clone().map(Checksum::Sha256);
+                progress("install.step.extract", name.clone(), Some(0.0));
+                let cb = |done: u64, total: Option<u64>| {
+                    progress(
+                        "install.step.extract",
+                        name.clone(),
+                        total.map(|t| done as f32 / t.max(1) as f32),
+                    );
+                };
+                let cached = env.cache.fetch(env.fetcher, url, checksum.as_ref(), &name, &cb).await?;
+                let dest = resolve(env.instance_root, dest);
+                match subdir {
+                    Some(sub) => {
+                        archive::extract_zip_subdir(&cached, sub, &dest)?;
+                    }
+                    None => archive::extract(&cached, &dest)?,
+                }
+            }
             InstallStep::Runtime {
                 kind: RuntimeKind::Java,
                 major,
@@ -219,6 +253,7 @@ pub async fn execute(
 fn step_label(step: &InstallStep) -> &'static str {
     match step {
         InstallStep::Download { .. } => "install.step.download",
+        InstallStep::Extract { .. } => "install.step.extract",
         InstallStep::Runtime { .. } => "install.step.java",
         InstallStep::SteamCmd { .. } => "install.step.steamcmd",
         InstallStep::Run { .. } => "install.step.run",
