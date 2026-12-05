@@ -278,7 +278,13 @@ impl VersionCatalog for DeclarativeAdapter {
 
     fn list<'a>(&'a self, _variant: Option<&'a str>, _fetcher: &'a dyn Fetcher) -> BoxFuture<'a, Result<Vec<GameVersion>>> {
         // A package pins one game server version (its download is hashed).
-        let v = self.pkg.game_version.clone().into_iter().map(|id| GameVersion { id, stable: true }).collect();
+        let v = self
+            .pkg
+            .game_version
+            .clone()
+            .into_iter()
+            .map(|id| GameVersion { id, stable: true })
+            .collect();
         Box::pin(async move { Ok(v) })
     }
 }
@@ -314,7 +320,11 @@ impl ConfigSchema for DeclarativeAdapter {
                     level: f.level,
                     location: FieldLocation::File {
                         path: f.file.clone().into(),
-                        format: if format == Some(KvFormat::Ini) { FileFormat::Ini } else { FileFormat::Cfg },
+                        format: if format == Some(KvFormat::Ini) {
+                            FileFormat::Ini
+                        } else {
+                            FileFormat::Cfg
+                        },
                         key: match &f.section {
                             Some(s) => format!("{s}.{}", f.key),
                             None => f.key.clone(),

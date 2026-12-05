@@ -195,7 +195,9 @@ pub fn is_safe_relative(p: &str) -> bool {
     !p.is_empty()
         && !p.contains('\\')
         && !p.contains(':')
-        && path.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+        && path
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 
 impl GamePackage {

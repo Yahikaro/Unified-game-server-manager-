@@ -236,7 +236,11 @@ pub struct TileContext<'a> {
 /// catalog), so nothing installed ever disappears from the library.
 pub fn tiles(catalog: &Catalog, extra: &[CatalogGame], ctx: &TileContext) -> Vec<LibraryTile> {
     let mut out: Vec<LibraryTile> = Vec::new();
-    for g in catalog.games.iter().chain(extra.iter().filter(|e| catalog.game(&e.id).is_none())) {
+    for g in catalog
+        .games
+        .iter()
+        .chain(extra.iter().filter(|e| catalog.game(&e.id).is_none()))
+    {
         let installed_version = ctx.installed.get(&g.id).cloned();
         let (state, available_version, download_size) = if ctx.builtin.contains(&g.id) {
             (TileState::Ready, None, None)

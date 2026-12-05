@@ -45,7 +45,11 @@ pub enum StoreError {
     #[error(transparent)]
     Package(#[from] super::package::PackageError),
     #[error("{what} does not match the catalog (expected {expected}, got {got})")]
-    Mismatch { what: &'static str, expected: String, got: String },
+    Mismatch {
+        what: &'static str,
+        expected: String,
+        got: String,
+    },
     #[error("{0} cannot be installed: {1}")]
     NotInstallable(String, &'static str),
     #[error("{0} still has servers; remove them first")]
@@ -262,15 +266,13 @@ impl CatalogStore {
         let mut out = Vec::new();
         for (id, rec) in self.installed() {
             let path = self.package_file(&id);
-            let loaded = std::fs::read(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|b| {
-                    if sha256_hex(&b) == rec.sha256 {
-                        GamePackage::parse(&b).map_err(|e| e.to_string())
-                    } else {
-                        Err("file changed since install".into())
-                    }
-                });
+            let loaded = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|b| {
+                if sha256_hex(&b) == rec.sha256 {
+                    GamePackage::parse(&b).map_err(|e| e.to_string())
+                } else {
+                    Err("file changed since install".into())
+                }
+            });
             match loaded {
                 Ok(p) if p.id == id => out.push(p),
                 Ok(_) => tracing::warn!(topic = "catalog", msg_key = "catalog.package_skipped", id = %id, "package id mismatch"),
@@ -355,7 +357,12 @@ impl CatalogStore {
             .map(|p| CatalogGame {
                 id: p.id.clone(),
                 title: super::LocalizedText {
-                    en: p.strings.get("en").and_then(|s| s.get("title")).cloned().unwrap_or_else(|| p.id.clone()),
+                    en: p
+                        .strings
+                        .get("en")
+                        .and_then(|s| s.get("title"))
+                        .cloned()
+                        .unwrap_or_else(|| p.id.clone()),
                     ru: p.strings.get("ru").and_then(|s| s.get("title")).cloned(),
                 },
                 accent: p.accent.clone(),

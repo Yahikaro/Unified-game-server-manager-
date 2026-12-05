@@ -334,7 +334,11 @@ mod tests {
         let mut zip_bytes = Vec::new();
         {
             let mut w = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
-            for (name, body) in [("1461/Windows/Server.exe", "exe"), ("1461/Windows/sub/a.dll", "dll"), ("1461/Linux/server", "elf")] {
+            for (name, body) in [
+                ("1461/Windows/Server.exe", "exe"),
+                ("1461/Windows/sub/a.dll", "dll"),
+                ("1461/Linux/server", "elf"),
+            ] {
                 w.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
                 w.write_all(body.as_bytes()).unwrap();
             }
@@ -389,7 +393,10 @@ mod tests {
             ],
             ..plan
         };
-        assert!(matches!(execute(&bad, &env, &|_| {}).await, Err(InstallError::NotAvailable(_))));
+        assert!(matches!(
+            execute(&bad, &env, &|_| {}).await,
+            Err(InstallError::NotAvailable(_))
+        ));
     }
 
     #[tokio::test]

@@ -13,8 +13,26 @@ pub const TERRARIA_PACKAGE: &str = include_str!("../../../../catalog/packages/te
 
 /// Glyph names `ui/src/components/GameGlyph.svelte` draws. Keep in sync.
 pub const GLYPHS: &[&str] = &[
-    "cube", "axe", "skull", "tree", "paw", "gear", "ghost", "crosshair", "flame", "pickaxe", "mask", "sword", "rocket", "planet",
-    "anchor", "wheel", "truck", "flask", "shield", "leaf",
+    "cube",
+    "axe",
+    "skull",
+    "tree",
+    "paw",
+    "gear",
+    "ghost",
+    "crosshair",
+    "flame",
+    "pickaxe",
+    "mask",
+    "sword",
+    "rocket",
+    "planet",
+    "anchor",
+    "wheel",
+    "truck",
+    "flask",
+    "shield",
+    "leaf",
 ];
 
 fn terraria() -> GamePackage {
@@ -71,11 +89,19 @@ fn catalog_validation_rejects_bad_entries() {
     assert!(matches!(c.validate(), Err(CatalogError::Entry { reason, .. }) if reason == "duplicate id"));
 
     let mut c = Catalog::bundled();
-    if let Some(Support::Package(p)) = c.games.iter_mut().map(|g| &mut g.support).find(|s| matches!(s, Support::Package(_))) {
+    if let Some(Support::Package(p)) = c
+        .games
+        .iter_mut()
+        .map(|g| &mut g.support)
+        .find(|s| matches!(s, Support::Package(_)))
+    {
         p.url = "http://example.com/p.json".into();
     }
     assert!(c.validate().is_err(), "plain http is refused");
-    assert!(matches!(Catalog::parse(br#"{"schema":2,"sequence":1,"games":[]}"#), Err(CatalogError::Schema(2))));
+    assert!(matches!(
+        Catalog::parse(br#"{"schema":2,"sequence":1,"games":[]}"#),
+        Err(CatalogError::Schema(2))
+    ));
 }
 
 #[test]
@@ -105,21 +131,39 @@ fn tile_states_are_honest() {
     assert_eq!(state(&t, "valheim"), TileState::Planned);
     assert_eq!(state(&t, "terraria"), TileState::Available);
     assert_eq!(state(&t, "palworld"), TileState::Planned);
-    assert_eq!(t.iter().find(|x| x.id == "terraria").unwrap().download_size, Some(TERRARIA_PACKAGE.len() as u64));
+    assert_eq!(
+        t.iter().find(|x| x.id == "terraria").unwrap().download_size,
+        Some(TERRARIA_PACKAGE.len() as u64)
+    );
 
-    assert_eq!(state(&tiles(&c, &[], &ctx(&none, Os::Linux, "0.1.0")), "terraria"), TileState::UnsupportedPlatform);
-    assert_eq!(state(&tiles(&c, &[], &ctx(&none, Os::Windows, "0.0.9")), "terraria"), TileState::NeedsAppUpdate);
+    assert_eq!(
+        state(&tiles(&c, &[], &ctx(&none, Os::Linux, "0.1.0")), "terraria"),
+        TileState::UnsupportedPlatform
+    );
+    assert_eq!(
+        state(&tiles(&c, &[], &ctx(&none, Os::Windows, "0.0.9")), "terraria"),
+        TileState::NeedsAppUpdate
+    );
 
     let old: std::collections::BTreeMap<_, _> = [("terraria".to_string(), "0.9.0".to_string())].into();
-    assert_eq!(state(&tiles(&c, &[], &ctx(&old, Os::Windows, "0.1.0")), "terraria"), TileState::UpdateAvailable);
+    assert_eq!(
+        state(&tiles(&c, &[], &ctx(&old, Os::Windows, "0.1.0")), "terraria"),
+        TileState::UpdateAvailable
+    );
     let cur: std::collections::BTreeMap<_, _> = [("terraria".to_string(), "1.0.0".to_string())].into();
-    assert_eq!(state(&tiles(&c, &[], &ctx(&cur, Os::Windows, "0.1.0")), "terraria"), TileState::Installed);
+    assert_eq!(
+        state(&tiles(&c, &[], &ctx(&cur, Os::Windows, "0.1.0")), "terraria"),
+        TileState::Installed
+    );
 
     // An installed package the catalog no longer lists stays in the library.
     let gone: std::collections::BTreeMap<_, _> = [("old-game".to_string(), "1.0.0".to_string())].into();
     let extra = CatalogGame {
         id: "old-game".into(),
-        title: LocalizedText { en: "Old".into(), ru: None },
+        title: LocalizedText {
+            en: "Old".into(),
+            ru: None,
+        },
         accent: "#123456".into(),
         glyph: String::new(),
         tags: vec![],
@@ -138,11 +182,20 @@ fn package_validation_refuses_unsafe_packages() {
         let err = GamePackage::parse(v.to_string().as_bytes()).unwrap_err();
         assert!(err.0.contains(needle), "expected '{needle}' in '{}'", err.0);
     };
-    check(&|v| v["platforms"]["windows"]["executable"] = json!("../../Windows/System32/cmd.exe"), "executable");
+    check(
+        &|v| v["platforms"]["windows"]["executable"] = json!("../../Windows/System32/cmd.exe"),
+        "executable",
+    );
     check(&|v| v["platforms"]["windows"]["executable"] = json!("C:/x.exe"), "executable");
-    check(&|v| v["platforms"]["windows"]["install"][0]["url"] = json!("http://terraria.org/x.zip"), "https");
+    check(
+        &|v| v["platforms"]["windows"]["install"][0]["url"] = json!("http://terraria.org/x.zip"),
+        "https",
+    );
     check(&|v| v["platforms"]["windows"]["install"][0]["sha256"] = json!(""), "sha256");
-    check(&|v| v["platforms"]["windows"]["install"][1]["archive"] = json!("other.zip"), "not downloaded");
+    check(
+        &|v| v["platforms"]["windows"]["install"][1]["archive"] = json!("other.zip"),
+        "not downloaded",
+    );
     check(&|v| v["platforms"]["windows"]["args"][0] = json!("{env:PATH}"), "placeholder");
     check(&|v| v["config"]["files"][0]["path"] = json!("../evil.txt"), "unsafe path");
     check(&|v| v["console"]["stdin"] = json!(false), "stdin");
@@ -172,7 +225,9 @@ fn declarative_adapter_plans_launches_and_edits_config() {
 
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let InstallStep::WriteFile { contents, .. } = &plan.steps[2] else { unreachable!() };
+    let InstallStep::WriteFile { contents, .. } = &plan.steps[2] else {
+        unreachable!()
+    };
     std::fs::write(root.join("ugsm-serverconfig.txt"), contents).unwrap();
 
     let cfg = a.config().unwrap();
@@ -182,15 +237,31 @@ fn declarative_adapter_plans_launches_and_edits_config() {
     assert_eq!(values["password"], json!(""));
 
     let change = cfg
-        .plan_write(&manifest(), root, &[("port".to_string(), json!(7790)), ("motd".to_string(), json!("Привет: всем"))].into())
+        .plan_write(
+            &manifest(),
+            root,
+            &[("port".to_string(), json!(7790)), ("motd".to_string(), json!("Привет: всем"))].into(),
+        )
         .unwrap();
     assert_eq!(change.files.len(), 1);
     assert!(change.files[0].after.contains("port=7790\n") && change.files[0].after.contains("motd=Привет: всем\n"));
-    assert!(change.files[0].after.starts_with("# Terraria server settings"), "comments survive");
+    assert!(
+        change.files[0].after.starts_with("# Terraria server settings"),
+        "comments survive"
+    );
     // Values that would inject extra lines or break ranges are refused.
-    assert!(cfg.plan_write(&manifest(), root, &[("motd".to_string(), json!("x\nmaxplayers=255"))].into()).is_err());
-    assert!(cfg.plan_write(&manifest(), root, &[("max_players".to_string(), json!(999))].into()).is_err());
-    assert!(cfg.plan_write(&manifest(), root, &[("world_size".to_string(), json!("9"))].into()).is_err());
+    assert!(
+        cfg.plan_write(&manifest(), root, &[("motd".to_string(), json!("x\nmaxplayers=255"))].into())
+            .is_err()
+    );
+    assert!(
+        cfg.plan_write(&manifest(), root, &[("max_players".to_string(), json!(999))].into())
+            .is_err()
+    );
+    assert!(
+        cfg.plan_write(&manifest(), root, &[("world_size".to_string(), json!("9"))].into())
+            .is_err()
+    );
 
     let ctx = LaunchContext {
         instance_root: root.to_path_buf(),
@@ -202,7 +273,10 @@ fn declarative_adapter_plans_launches_and_edits_config() {
     assert_eq!(spec.args[3], format!("{}/worlds/world.wld", root.display()));
     assert!(matches!(a.lifecycle().stop_strategy(&manifest()), StopStrategy::StdinCommand { command, .. } if command == "exit"));
     assert!(matches!(a.lifecycle().readiness(&manifest()), Readiness::OutputContains { text } if text == "Server started"));
-    assert_eq!(a.console().unwrap().suggested_commands()[0].label_key, "games.terraria.commands.0");
+    assert_eq!(
+        a.console().unwrap().suggested_commands()[0].label_key,
+        "games.terraria.commands.0"
+    );
 
     // Every UI string the adapter refers to exists in both languages.
     let pkg = terraria();
@@ -231,14 +305,18 @@ fn package_without_this_os_cannot_install() {
         instance_root: "/x".into(),
         runtimes_dir: "/rt".into(),
     };
-    assert_eq!(a.lifecycle().launch_spec(&manifest(), &ctx).unwrap_err().code(), "install.not_available");
+    assert_eq!(
+        a.lifecycle().launch_spec(&manifest(), &ctx).unwrap_err().code(),
+        "install.not_available"
+    );
 }
 
 fn terraria_entry() -> CatalogGame {
     Catalog::bundled().game("terraria").unwrap().clone()
 }
 
-const PKG_URL: &str = "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.0.json";
+const PKG_URL: &str =
+    "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.0.json";
 
 #[tokio::test]
 async fn install_verifies_hash_and_survives_restart() {
@@ -254,7 +332,10 @@ async fn install_verifies_hash_and_survives_restart() {
 
     // Not for this OS: refused before any download.
     let f = FakeFetcher::default().with(PKG_URL, TERRARIA_PACKAGE);
-    assert_eq!(store.install(&f, &terraria_entry(), Os::Linux).await.unwrap_err().code(), "catalog.not_installable");
+    assert_eq!(
+        store.install(&f, &terraria_entry(), Os::Linux).await.unwrap_err().code(),
+        "catalog.not_installable"
+    );
     assert!(f.hits.lock().unwrap().is_empty());
 
     let pkg = store.install(&f, &terraria_entry(), Os::Windows).await.unwrap();
@@ -290,7 +371,10 @@ fn catalog_with_sequence(seq: u64) -> Vec<u8> {
     c.sequence = seq;
     c.games.push(CatalogGame {
         id: "new-game".into(),
-        title: LocalizedText { en: "New".into(), ru: None },
+        title: LocalizedText {
+            en: "New".into(),
+            ru: None,
+        },
         accent: "#112233".into(),
         glyph: "cube".into(),
         tags: vec![],
@@ -309,7 +393,10 @@ async fn refresh_accepts_only_signed_newer_catalogs_and_works_offline() {
 
     // Build without a key: online updates are off, and the bundled catalog is used.
     let off = CatalogStore::new(dir.path(), None);
-    assert_eq!(off.refresh(&FakeFetcher::default(), URL).await.unwrap_err().code(), "catalog.signing_off");
+    assert_eq!(
+        off.refresh(&FakeFetcher::default(), URL).await.unwrap_err().code(),
+        "catalog.signing_off"
+    );
     assert!(!off.status().online_updates);
 
     let store = CatalogStore::new(dir.path(), Some(&pk));
@@ -323,16 +410,22 @@ async fn refresh_accepts_only_signed_newer_catalogs_and_works_offline() {
     // Signed by someone else: refused.
     let newer = catalog_with_sequence(bundled_seq + 1);
     let other = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-    let f = FakeFetcher::default().with(URL, newer.clone()).with(&format!("{URL}.minisig"), signed(&other, &newer));
+    let f = FakeFetcher::default()
+        .with(URL, newer.clone())
+        .with(&format!("{URL}.minisig"), signed(&other, &newer));
     assert_eq!(store.refresh(&f, URL).await.unwrap_err().code(), "catalog.signature");
 
     // Valid signature, but the body was swapped after signing: refused.
     let swapped = catalog_with_sequence(bundled_seq + 5);
-    let f = FakeFetcher::default().with(URL, swapped).with(&format!("{URL}.minisig"), signed(&kp, &newer));
+    let f = FakeFetcher::default()
+        .with(URL, swapped)
+        .with(&format!("{URL}.minisig"), signed(&kp, &newer));
     assert_eq!(store.refresh(&f, URL).await.unwrap_err().code(), "catalog.signature");
 
     // Properly signed and newer: accepted and used from now on.
-    let f = FakeFetcher::default().with(URL, newer.clone()).with(&format!("{URL}.minisig"), signed(&kp, &newer));
+    let f = FakeFetcher::default()
+        .with(URL, newer.clone())
+        .with(&format!("{URL}.minisig"), signed(&kp, &newer));
     assert_eq!(store.refresh(&f, URL).await.unwrap(), RefreshOutcome::Updated);
     let (c, src) = store.current();
     assert_eq!((src, c.sequence), (CatalogSource::Downloaded, bundled_seq + 1));
@@ -345,7 +438,9 @@ async fn refresh_accepts_only_signed_newer_catalogs_and_works_offline() {
 
     // An old (validly signed) catalog cannot replace a newer one.
     let older = catalog_with_sequence(bundled_seq);
-    let f = FakeFetcher::default().with(URL, older.clone()).with(&format!("{URL}.minisig"), signed(&kp, &older));
+    let f = FakeFetcher::default()
+        .with(URL, older.clone())
+        .with(&format!("{URL}.minisig"), signed(&kp, &older));
     assert_eq!(store.refresh(&f, URL).await.unwrap_err().code(), "catalog.rollback");
     assert_eq!(store.current().0.sequence, bundled_seq + 1);
 

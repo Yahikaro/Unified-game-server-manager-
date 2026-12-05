@@ -56,11 +56,17 @@ pub fn load_installed(state: &AppState) {
     let mut map = state.packages.lock().unwrap();
     for p in packages {
         let id = p.id.clone();
-        match state.manager.registry.register_dynamic(Arc::new(DeclarativeAdapter::new(p.clone()))) {
+        match state
+            .manager
+            .registry
+            .register_dynamic(Arc::new(DeclarativeAdapter::new(p.clone())))
+        {
             Ok(()) => {
                 map.insert(id, p);
             }
-            Err(e) => tracing::warn!(topic = "catalog", msg_key = "catalog.package_skipped", id = %id, error = %e, "package not loaded"),
+            Err(e) => {
+                tracing::warn!(topic = "catalog", msg_key = "catalog.package_skipped", id = %id, error = %e, "package not loaded")
+            }
         }
     }
 }
@@ -161,10 +167,7 @@ pub async fn install_game_package(state: State<'_, AppState>, game_id: String) -
         return Err(err("catalog.not_installable", format!("{game_id} is built in")));
     }
     let (catalog, _) = state.catalog.current();
-    let game = catalog
-        .game(&game_id)
-        .cloned()
-        .ok_or_else(|| err("unknown_game", &game_id))?;
+    let game = catalog.game(&game_id).cloned().ok_or_else(|| err("unknown_game", &game_id))?;
     let pkg = state
         .catalog
         .install(state.manager.fetcher.as_ref(), &game, Os::current())

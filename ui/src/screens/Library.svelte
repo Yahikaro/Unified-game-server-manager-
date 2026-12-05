@@ -138,7 +138,7 @@
                   {#if lit}
                     {tn("library.servers_count", g?.server_count ?? x.server_count)}
                   {:else if x.state === "available"}
-                    {t("library.package_line", { version: x.available_version ?? "", size: formatBytes(x.download_size ?? 0) })}
+                    {t("library.package_line", { version: x.available_version ?? "", size: formatBytes(x.download_size ?? 0, i18n.lang) })}
                   {/if}
                 </span>
               </span>

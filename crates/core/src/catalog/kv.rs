@@ -126,7 +126,10 @@ mod tests {
             text,
             &[(k(None, "port"), "7778".into()), (k(None, "password"), "p=w".into())].into(),
         );
-        assert_eq!(out, "# Terraria\nmaxplayers=8\n#port=1\nport=7778\nmotd=Hi: all\npassword=p=w\n");
+        assert_eq!(
+            out,
+            "# Terraria\nmaxplayers=8\n#port=1\nport=7778\nmotd=Hi: all\npassword=p=w\n"
+        );
         assert_eq!(parse(&out)[&k(None, "password")], "p=w");
     }
 
@@ -142,7 +145,10 @@ mod tests {
             ]
             .into(),
         );
-        assert_eq!(out, "[Server]\r\nName=B\r\nPort=9\r\n\r\n[World]\r\nSize=1\r\n\r\n[Other]\r\nX=1\r\n");
+        assert_eq!(
+            out,
+            "[Server]\r\nName=B\r\nPort=9\r\n\r\n[World]\r\nSize=1\r\n\r\n[Other]\r\nX=1\r\n"
+        );
     }
 
     #[test]
