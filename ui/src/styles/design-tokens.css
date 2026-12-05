@@ -1,0 +1,103 @@
+/* Copied from docs/design/tokens/tokens.css (design thread). Do not edit here; re-copy when it changes. */
+/*
+ * UGSM design tokens — "Ночная серверная" (Night Server Room)
+ * Framework-agnostic: CSS custom properties. Source of truth is tokens.json;
+ * keep both in sync until a build step generates this file.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ---- Ground: layered slate, from window to raised surfaces ---- */
+  --c-night: #0f131a;      /* window background, deepest layer */
+  --c-deck: #161b24;       /* panels, sidebar, cards */
+  --c-plate: #1e2430;      /* raised: inputs, hover, selected rows */
+  --c-plate-2: #262d3b;    /* pressed / active */
+  --c-seam: #2c3443;       /* hairlines, borders */
+  --c-seam-strong: #3a4456;
+
+  /* Controlled transparency: ONLY for overlays above content
+     (dialogs, tray menu, live strip, toasts). Never on base panels. */
+  --c-glass: rgba(24, 30, 40, 0.78);
+  --c-glass-edge: rgba(255, 255, 255, 0.07);
+  --blur-glass: 18px;
+  --c-scrim: rgba(6, 8, 12, 0.6);
+
+  /* ---- Ink ---- */
+  --c-ink: #e8ebf1;        /* primary text  (14.5:1 on deck) */
+  --c-ink-2: #a9b2c1;      /* secondary     (8.1:1 on deck)  */
+  --c-ink-3: #8c96a7;      /* tertiary/meta (5.8:1 on deck, 4.6:1 on plate-2) */
+  --c-ink-inverse: #0f131a;
+
+  /* ---- Accent: glacier blue, for focus, selection, primary actions ---- */
+  --c-accent: #8ab4ff;
+  --c-accent-strong: #a9c7ff;
+  --c-accent-ink: #0d1a33;           /* text on accent fill */
+  --c-accent-wash: rgba(138, 180, 255, 0.12);
+
+  /* ---- Status (always paired with an icon + word, never colour alone) ---- */
+  --c-run: #4fd1a1;        /* running / ok        */
+  --c-run-wash: rgba(79, 209, 161, 0.12);
+  --c-busy: #f0b44c;       /* starting, stopping, warning */
+  --c-busy-wash: rgba(240, 180, 76, 0.12);
+  --c-fail: #ff8577;       /* crashed / error / destructive */
+  --c-fail-wash: rgba(255, 133, 119, 0.12);
+  --c-idle: #8c96a7;       /* stopped / not installed */
+
+  /* ---- Game signature hues (from each adapter's manifest; fallback = accent) ---- */
+  --g-minecraft: #6cbf5a;
+  --g-zomboid: #d4644f;
+  --g-valheim: #d6a650;
+  --g-terraria: #5fa8ec;
+
+  /* ---- Type ---- */
+  --font-display: "Unbounded", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-ui: "Onest", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* Scale (desktop, 1rem = 16px). Display face only for screen titles + game names. */
+  --fs-title: 1.75rem;     /* 28 / screen title, display */
+  --fs-h2: 1.1875rem;      /* 19 / section heading */
+  --fs-body: 0.9375rem;    /* 15 / default UI text */
+  --fs-small: 0.8125rem;   /* 13 / meta, captions — minimum size */
+  --fs-mono: 0.8125rem;    /* 13 / console, paths */
+  --lh-tight: 1.15;
+  --lh-ui: 1.45;
+  --lh-mono: 1.6;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* ---- Space (4px base) ---- */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px;
+
+  /* ---- Radius: varies with hierarchy, not one value for all ---- */
+  --r-chip: 6px;           /* badges, chips, inputs */
+  --r-control: 8px;        /* buttons */
+  --r-panel: 12px;         /* panels, list groups */
+  --r-tile: 16px;          /* game tiles, dialogs */
+  --r-window: 10px;
+
+  /* ---- Elevation: light edge + deep shadow, only on floating layers ---- */
+  --e-float: 0 1px 0 var(--c-glass-edge) inset, 0 18px 48px rgba(0, 0, 0, 0.45);
+  --e-tile-hover: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+
+  /* ---- Motion: short, purposeful; all disabled by prefers-reduced-motion
+         or Settings → Appearance → Animations = Off ---- */
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.5, 0, 0.3, 1);
+
+  /* ---- Layout ---- */
+  --rail-w: 232px;          /* fits the longest RU label ("Диагностика", "Модификации") */
+  --titlebar-h: 40px;
+  --control-h: 36px;        /* buttons, inputs (desktop pointer) */
+  --hit-min: 32px;          /* minimum pointer target in dense lists; 44px for touch layouts */
+  --content-max: 1240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }
+}

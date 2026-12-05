@@ -1,0 +1,168 @@
+{
+  "app": {
+    "name": "UGSM",
+    "full_name": "Unified Game Server Manager"
+  },
+  "tray": {
+    "open": "Open UGSM",
+    "quit": "Quit",
+    "tooltip": "UGSM — game server manager"
+  },
+  "nav": {
+    "library": "Servers",
+    "mods": "Mods",
+    "monitoring": "Monitoring",
+    "diagnostics": "Diagnostics",
+    "backups": "Backups",
+    "settings": "Settings",
+    "aria": "Main sections"
+  },
+  "status": {
+    "stopped": "Stopped",
+    "starting": "Starting",
+    "running": "Running",
+    "stopping": "Stopping",
+    "crashed": "Crashed"
+  },
+  "library": {
+    "title": "Servers",
+    "subtitle": "Pick a game to open its servers",
+    "servers_count": {
+      "zero": "No servers",
+      "one": "{n} server",
+      "few": "{n} servers",
+      "many": "{n} servers"
+    },
+    "empty_title": "Games will show up here",
+    "empty_body": "This build has no supported games yet. Minecraft Java Edition comes first, then Valheim and Project Zomboid.",
+    "capabilities": "What the integration can do"
+  },
+  "capability": {
+    "LIFECYCLE": "Start and stop",
+    "INSTALL": "Install",
+    "CONFIG": "Server settings",
+    "CONSOLE_INPUT": "Console",
+    "LOG_PARSING": "Events from logs",
+    "SAFE_SAVE": "Safe live backup",
+    "UPDATE": "Updates",
+    "VERSIONS": "Version choice",
+    "RCON": "RCON",
+    "PLAYERS": "Players",
+    "MODS": "Mods",
+    "MOD_LOADERS": "Mod loaders",
+    "DIAGNOSTICS": "Diagnostics"
+  },
+  "games": {
+    "test-game": {
+      "title": "Test game",
+      "limitations": {
+        "fake": "Not a real game, for development only. Release builds don't include it."
+      }
+    }
+  },
+  "upcoming": {
+    "mods": {
+      "title": "Server mods",
+      "body": "Install mods, plugins and loaders, check dependencies, and manage collections. Arrives after server management."
+    },
+    "monitoring": {
+      "title": "Monitoring",
+      "body": "A separate optional module: CPU, memory, disk and network charts per server. Install it only if you want it."
+    },
+    "backups": {
+      "title": "Backups",
+      "body": "Automatic and manual world backups, two copies per target, with integrity checks and restore."
+    },
+    "phase_note": "In development"
+  },
+  "diagnostics": {
+    "title": "Diagnostics",
+    "logs_title": "Application logs",
+    "logs_hint": "Each topic keeps at most two files: the current one and the previous one. Cleanup never deletes current files.",
+    "col_file": "File",
+    "col_size": "Size",
+    "active": "Being written",
+    "previous": "Previous",
+    "no_logs": "No logs yet",
+    "cleanup": "Delete old logs",
+    "cleanup_done": "Deleted {n} files, freed {size}",
+    "cleanup_nothing": "Nothing to delete",
+    "open_folder": "Open logs folder",
+    "checks_title": "Server checks",
+    "checks_body": "Port, file, permission, version and mod checks arrive together with server management."
+  },
+  "settings": {
+    "title": "Settings",
+    "saved": "Saved",
+    "restart_required": "The new logs folder will be used after a restart",
+    "recovered": "The settings file was damaged, so settings were reset. The old copy is kept next to it as settings.json.corrupt.",
+    "section": {
+      "language": "Language",
+      "appearance": "Appearance",
+      "behavior": "Behavior",
+      "storage": "Folders",
+      "maintenance": "Maintenance",
+      "about": "About"
+    },
+    "language": {
+      "label": "Interface language",
+      "ru": "Русский",
+      "en": "English"
+    },
+    "appearance": {
+      "reduce_motion": "Reduce motion",
+      "reduce_motion_hint": "Turns off transitions and smooth effects",
+      "transparency": "Transparency and blur",
+      "transparency_hint": "Turn off on a low-end PC to save GPU work"
+    },
+    "behavior": {
+      "start_with_windows": "Start with Windows",
+      "start_minimized": "Start minimized to tray",
+      "close_to_tray": "Closing the window keeps UGSM in the tray",
+      "close_to_tray_hint": "The window is unloaded from memory, the app stays in the tray"
+    },
+    "storage": {
+      "servers_dir": "Servers folder",
+      "backups_dir": "Backups folder",
+      "logs_dir": "Logs folder",
+      "temp_dir": "Temporary files and cache",
+      "choose": "Choose…",
+      "reset": "Default",
+      "open": "Open"
+    },
+    "maintenance": {
+      "log_retention": "Logs to keep per topic",
+      "log_retention_1": "Current only",
+      "log_retention_2": "Current and previous",
+      "log_max_size": "Maximum log size, MB"
+    },
+    "about": {
+      "version": "Version {v}",
+      "config_dir": "Settings and database",
+      "quit": "Quit UGSM"
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong: {message}",
+    "io": "Couldn't read or write a file. Check that the folder exists and you can write to it.",
+    "invalid_setting": "Invalid setting value: {message}",
+    "autostart": "Couldn't change Windows startup: {message}",
+    "open_failed": "Couldn't open the folder: {message}",
+    "db": "Database error: {message}",
+    "db_too_new": "The database was created by a newer UGSM. Update the app.",
+    "unknown_game": "Unknown game",
+    "no_user_dir": "Couldn't find the user's system folder"
+  },
+  "common": {
+    "close": "Close",
+    "dev_build": "Development build"
+  },
+  "units": {
+    "bytes": {
+      "b": "B",
+      "kb": "KB",
+      "mb": "MB",
+      "gb": "GB"
+    }
+  }
+}
