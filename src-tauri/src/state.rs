@@ -1,0 +1,26 @@
+use std::sync::{Arc, Mutex};
+use ugsm_core::adapter::Registry;
+use ugsm_core::logging::TopicLogs;
+use ugsm_core::paths::{AppPaths, BaseDirs};
+use ugsm_core::settings::Settings;
+use ugsm_core::storage::Database;
+
+pub struct AppState {
+    pub base: BaseDirs,
+    pub settings: Mutex<Settings>,
+    /// Paths in effect for this session. Directory changes in settings apply
+    /// to new data immediately, but the log directory switches on restart.
+    pub paths: Mutex<AppPaths>,
+    pub registry: Registry,
+    pub db: Mutex<Database>,
+    pub logs: Arc<TopicLogs>,
+    pub settings_recovered: bool,
+}
+
+pub fn build_registry() -> Registry {
+    #[allow(unused_mut)]
+    let mut r = Registry::new();
+    #[cfg(feature = "test-game")]
+    r.register(Arc::new(ugsm_core::adapter::test_game::TestGame::new()));
+    r
+}
