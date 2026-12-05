@@ -2,7 +2,26 @@
 // (`pnpm dev` without Tauri, or screenshots) a dev-only in-memory backend is
 // used instead, so screens can be built and reviewed in the cloud.
 
-import type { Bootstrap, CleanupReport, FolderKind, LogFileInfo, Settings, SettingsSaved, CommandError } from "./types";
+import type {
+  ApplyOutcome,
+  ApplyPlan,
+  Bootstrap,
+  CleanupReport,
+  CollectionApplyPlan,
+  CollectionSummary,
+  CommandError,
+  FolderKind,
+  HistoryEntry,
+  InstalledMods,
+  LogFileInfo,
+  ModChange,
+  ModCollection,
+  ModKey,
+  ModServer,
+  Settings,
+  SettingsSaved,
+  UpdateInfo,
+} from "./types";
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -28,6 +47,32 @@ export const api = {
     const r = await open({ directory: true, multiple: false });
     return typeof r === "string" ? r : null;
   },
+};
+
+// Server mods and collections (docs/architecture/09-modding.md).
+export const modsApi = {
+  servers: () => call<ModServer[]>("mods_servers"),
+  installed: (serverId: string) => call<InstalledMods>("mods_installed", { serverId }),
+  plan: (serverId: string, changes: ModChange[]) => call<ApplyPlan>("mods_plan", { serverId, changes }),
+  apply: (serverId: string, changes: ModChange[]) => call<ApplyOutcome>("mods_apply", { serverId, changes }),
+  updates: (serverId: string) => call<UpdateInfo[]>("mods_updates", { serverId }),
+  planLoadOrder: (serverId: string, order: ModKey[]) => call<ApplyPlan>("mods_plan_load_order", { serverId, order }),
+  setLoadOrder: (serverId: string, order: ModKey[]) => call<ApplyOutcome>("mods_set_load_order", { serverId, order }),
+  history: (serverId: string, limit: number) => call<HistoryEntry[]>("mods_history", { serverId, limit }),
+  undo: (serverId: string, backupDir: string) => call<void>("mods_undo", { serverId, backupDir }),
+
+  collections: () => call<CollectionSummary[]>("collections_list"),
+  collection: (id: string) => call<ModCollection>("collection_get", { id }),
+  collectionFromServer: (serverId: string, name: string) => call<ModCollection>("collection_from_server", { serverId, name }),
+  collectionClone: (id: string, name: string) => call<ModCollection>("collection_clone", { id, name }),
+  collectionRename: (id: string, name: string) => call<ModCollection>("collection_rename", { id, name }),
+  collectionDelete: (id: string) => call<void>("collection_delete", { id }),
+  /** Path written, or null when the user cancelled the save dialog. */
+  collectionExport: (id: string) => call<string | null>("collection_export", { id }),
+  /** Null when the user cancelled the open dialog. */
+  collectionImport: () => call<ModCollection | null>("collection_import"),
+  collectionPlanApply: (id: string, serverId: string) => call<CollectionApplyPlan>("collection_plan_apply", { id, serverId }),
+  collectionApply: (id: string, serverId: string) => call<ApplyOutcome>("collection_apply", { id, serverId }),
 };
 
 export function isCommandError(e: unknown): e is CommandError {

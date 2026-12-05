@@ -4,6 +4,7 @@
   import Upcoming from "./screens/Upcoming.svelte";
   import Diagnostics from "./screens/Diagnostics.svelte";
   import SettingsScreen from "./screens/Settings.svelte";
+  import Mods from "./screens/Mods.svelte";
   import { api, isDevBackend } from "./lib/api";
   import { i18n, t } from "./lib/i18n.svelte";
   import type { Bootstrap, SettingsSaved } from "./lib/types";
@@ -45,6 +46,8 @@
       {/if}
       {#if section === "library"}
         <Library games={boot.games} />
+      {:else if section === "mods"}
+        <Mods />
       {:else if section === "diagnostics"}
         <Diagnostics />
       {:else if section === "settings"}
