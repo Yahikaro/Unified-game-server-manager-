@@ -188,8 +188,11 @@
 ### Что не проверено на настоящем сервере
 
 - SteamCMD `workshop_download_item 108600` анонимно и строки его вывода (`Success. Downloaded item …`, `ERROR! Download item … failed`).
-- Набор полей ответа `GetPublishedFileDetails` (`time_updated`, `consumer_app_id`, `result`).
 - Что сервер B42 принимает `ini`, записанный до первого запуска (только списки модов), и дописывает остальное.
 - Скачивание сервером предметов из `WorkshopItems=` при старте и обновление при перезапуске (описано в документации игры, на DS B42 не прогонялось).
+
+Проверено 2026-12-05 на ПК пользователя (только чтение, копии во временной папке):
+- `GetPublishedFileDetails` без ключа: ответ `response.publishedfiledetails[]` с `time_updated` и `consumer_app_id` числами; несуществующий предмет → `result: 9`. Совпадает с разбором в `workshop::parse_details`.
+- Реальный сервер 42.22.2 (249 предметов, 331 мод, ZombieBuddy): `installed()` за 1,7 с, 25 Java-модов помечены «игрокам вручную», повторная запись того же порядка ничего не меняет, выключение мода меняет только строку `Mods=`, CRLF сохраняется, исходный ini не тронут. Диагностика находит реальные `incompatible`, `map_not_listed`, `item_not_downloaded`.
 
 Проверка на копии реального сервера пользователя — тест `tests/real_install.rs::real_server_through_core` (переменные `PZ_REAL_DATA`, `PZ_REAL_SERVER`, `PZ_REAL_STEAM`; копируются только `mod.info` и ini во временную папку).

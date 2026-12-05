@@ -9,10 +9,10 @@
 //!   `ISteamRemoteStorage/GetPublishedFileDetails/v1` (POST, no API key) returns it. The server's
 //!   own `appworkshop_108600.acf` stores `timeupdated` of the copy on disk.
 //!
-//! Not verified against the live Steam services from the development sandbox (no access to
-//! Steam there): the SteamCMD output lines and the JSON field set below follow Valve's
-//! documentation and widely used tools. Parsing is tolerant (numbers may come as strings), and
-//! anything unexpected becomes an error the user sees, never a guess.
+//! The `GetPublishedFileDetails` answer was checked against the live API (2026-12-05: numbers as
+//! JSON numbers, a missing item has `result: 9`). The SteamCMD `workshop_download_item` output
+//! lines are NOT verified yet (no SteamCMD where it could be tried); they follow widely used tools.
+//! Parsing is tolerant, and anything unexpected becomes an error the user sees, never a guess.
 
 use crate::Error;
 use serde_json::Value;
