@@ -135,15 +135,16 @@ impl Client {
     }
 }
 
-/// A process named `java` whose command line looks like a Minecraft client
-/// (a copy of `cat` blocked on stdin).
+/// A process named `java` whose command line looks like a Minecraft client:
+/// a copy of `/bin/sh` blocked on `read`. Not `cat`: newer distros ship
+/// multicall coreutils that refuse to run under another name.
 fn fake_minecraft_client(dir: &Path) -> Child {
     let exe = dir.join("java");
-    std::fs::copy("/bin/cat", &exe).unwrap();
+    std::fs::copy(std::fs::canonicalize("/bin/sh").unwrap(), &exe).unwrap();
     // Exec right after writing can fail with ETXTBSY while another test thread forks.
     for _ in 0..50 {
         match Command::new(&exe)
-            .args(["-", "net.minecraft.client.main.Main"])
+            .args(["-c", "read _", "net.minecraft.client.main.Main"])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .spawn()
@@ -157,6 +158,8 @@ fn fake_minecraft_client(dir: &Path) -> Child {
                     }
                     std::thread::sleep(Duration::from_millis(10));
                 }
+                let mut c = c;
+                assert!(c.try_wait().unwrap().is_none(), "fake client exited right away");
                 return c;
             }
             Err(e) if e.raw_os_error() == Some(26) => std::thread::sleep(Duration::from_millis(20)),
