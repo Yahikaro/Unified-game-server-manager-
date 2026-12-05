@@ -73,3 +73,115 @@ export interface CommandError {
 }
 
 export type FolderKind = "logs" | "servers" | "backups" | "config";
+
+// ---------------------------------------------------------------------------
+// Servers (minimal reference used by backups and diagnostics)
+// ---------------------------------------------------------------------------
+
+export interface ServerRef {
+  id: string;
+  name: string;
+  game_id: string;
+  status: ServerStatus;
+  root: string;
+}
+
+// ---------------------------------------------------------------------------
+// Backups (crates/core/src/backup)
+// ---------------------------------------------------------------------------
+
+export type Slot = "primary" | "intermediate";
+export type Strategy = "offline" | "save_freeze" | "stable_snapshot";
+export type Reason = { kind: "manual" } | { kind: "scheduled" } | { kind: "before_change"; change: string };
+
+export interface BackupTargetSpec {
+  id: string;
+  title_key: string;
+  include: string[];
+  exclude: string[];
+  default_interval_minutes: number | null;
+  before_changes: boolean;
+}
+
+export interface SlotInfo {
+  slot: Slot;
+  archive_bytes: number;
+  created_at: string;
+  verified_at: string | null;
+  strategy: Strategy;
+  consistent: boolean;
+  reason: Reason;
+  game_version: string | null;
+  file_count: number;
+  total_bytes: number;
+}
+
+export interface RestoreUndoInfo {
+  created_at: string;
+  slot: Slot;
+}
+
+export interface TargetStatus {
+  target: BackupTargetSpec;
+  primary: SlotInfo | null;
+  intermediate: SlotInfo | null;
+  interval_minutes: number | null;
+  next_due: string | null;
+  restore_undo: RestoreUndoInfo | null;
+}
+
+export interface VerifyReport {
+  ok: boolean;
+  checked_files: number;
+  problems: string[];
+}
+
+export interface RestoreReport {
+  restored_files: number;
+  undo_available: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics (crates/core/src/diagnostics)
+// ---------------------------------------------------------------------------
+
+export type Severity = "info" | "warning" | "error";
+export type CheckStatus = "ok" | "warning" | "error" | "skipped";
+
+export interface CheckResult {
+  id: string;
+  status: CheckStatus;
+}
+
+export type Fix =
+  | { kind: "create_directory"; path: string }
+  | { kind: "clear_read_only"; paths: string[] }
+  | { kind: "edit_key_value"; file: string; key: string; from: string; to: string };
+
+export interface Finding {
+  id: string;
+  check: string;
+  code: string;
+  severity: Severity;
+  params: Record<string, string>;
+  fix: Fix | null;
+}
+
+export interface DiagReport {
+  ran_at: string;
+  server_id: string | null;
+  checks: CheckResult[];
+  findings: Finding[];
+}
+
+export interface FixRecord {
+  id: string;
+  fix: Fix;
+  applied_at: string;
+  journal_dir: string;
+}
+
+export interface AppliedFix {
+  record: FixRecord;
+  backup: "created" | "already_current" | "not_needed";
+}
