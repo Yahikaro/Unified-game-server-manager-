@@ -63,6 +63,9 @@ impl GameAdapter for TestGame {
     fn save_control(&self) -> Option<&dyn SaveControl> {
         Some(self)
     }
+    fn mods(&self) -> Option<&dyn ModPlatform> {
+        Some(self)
+    }
 }
 
 impl Lifecycle for TestGame {

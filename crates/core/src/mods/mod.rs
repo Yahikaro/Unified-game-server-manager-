@@ -7,11 +7,13 @@
 //! * [`collection`] — collections: create, export/import, clone, apply (diff).
 //! * [`history`] — install history and stored collections (SQLite).
 //! * [`transaction`] — backup before change, journaled apply, rollback on failure.
+//! * [`service`] — operations on a configured server, used by the UI commands.
 
 pub mod collection;
 pub mod history;
 pub mod model;
 pub mod resolve;
+pub mod service;
 pub mod side;
 pub mod transaction;
 pub mod version;

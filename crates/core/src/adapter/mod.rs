@@ -17,6 +17,8 @@ pub mod mods;
 pub mod registry;
 #[cfg(any(test, feature = "test-game"))]
 pub mod test_game;
+#[cfg(any(test, feature = "test-game"))]
+pub mod test_game_mods;
 
 use serde::{Deserialize, Serialize};
 
