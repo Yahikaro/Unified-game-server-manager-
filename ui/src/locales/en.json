@@ -69,7 +69,11 @@
       "title": "Monitoring",
       "body": "A separate optional module: CPU, memory, disk and network charts per server. Install it only if you want it."
     },
-    "phase_note": "In development"
+    "phase_note": "In development",
+    "backups": {
+      "title": "Backups",
+      "body": "Automatic and manual world backups, two copies per target, with integrity checks and restore."
+    }
   },
   "diagnostics": {
     "title": "Diagnostics",
@@ -83,7 +87,9 @@
     "cleanup": "Delete old logs",
     "cleanup_done": "Deleted {n} files, freed {size}",
     "cleanup_nothing": "Nothing to delete",
-    "open_folder": "Open logs folder"
+    "open_folder": "Open logs folder",
+    "checks_title": "Server checks",
+    "checks_body": "Port, file, permission, version and mod checks arrive together with server management."
   },
   "settings": {
     "title": "Settings",
@@ -160,7 +166,26 @@
     "fix_stale": "The file changed after the check. Run the checks again.",
     "fix_undo_missing": "There are no saved copies for this fix, so it can't be undone.",
     "server_not_found": "Server not found. It may have been deleted.",
-    "restore_rollback_failed": "Couldn't put the previous files back after a failed restore. They are kept in .ugsm/restore-undo inside the server folder, nothing was deleted. {message}"
+    "restore_rollback_failed": "Couldn't put the previous files back after a failed restore. They are kept in .ugsm/restore-undo inside the server folder, nothing was deleted. {message}",
+    "mods_unsafe_path": "A mod tried to write outside the server folder. Nothing was changed.",
+    "mods_hash_mismatch": "A downloaded file didn't match its checksum. Try again later.",
+    "mods_source_missing": "The mod's source is unavailable, or the mod was removed from it.",
+    "mods_backup_failed": "Couldn't copy the files before the change, so nothing was changed. Check free disk space.",
+    "mods_apply_failed": "Couldn't apply the changes: {message}",
+    "mods_rollback_failed": "Couldn't put the files back. Restore them from the backup copy.",
+    "mods_undo_refused": "This change can't be undone anymore: its backup copy is gone, or the files have changed since.",
+    "mods_plan_blocked": "The plan has errors, so it wasn't applied.",
+    "collection_too_new": "The collection was made by a newer UGSM. Update the app to open it.",
+    "collection_invalid": "This file isn't a UGSM collection, or it's damaged.",
+    "collection_duplicate": "This collection is already in the list.",
+    "collection_bad_load_order": "The collection's load order lists mods that aren't in it.",
+    "unsupported": "The game module can't do this.",
+    "mods_nothing_to_do": "Nothing to change: the files already match.",
+    "mods_backup_gone": "The backup of this change is gone (only the last two are kept), so it can't be undone from here.",
+    "mods_not_installed": "This mod is no longer on the server. Refresh the list.",
+    "mods_already_installed": "This mod is already installed.",
+    "mods_server_not_found": "Server not found. It may have been removed.",
+    "collection_not_found": "This collection no longer exists."
   },
   "common": {
     "close": "Close",
@@ -411,6 +436,218 @@
     "history": {
       "title": "Fix history",
       "empty": "No fixes yet"
+    }
+  },
+  "mods": {
+    "title": "Mods",
+    "subtitle": "Mods and plugins per server. You see what will change before it happens, and every change can be undone.",
+    "server_label": "Server",
+    "loading": "Loading…",
+    "sources": "Sources: {list}",
+    "empty_title": "No servers yet",
+    "empty_body": "Mods are set up for each server separately. Create a server, and its mods will show up here.",
+    "unsupported_title": "UGSM doesn't manage mods for this game yet",
+    "unsupported_body": "The game module has no mod support. Mods you put into the server folder by hand will still work, UGSM just won't track them.",
+    "retry": "Try again",
+    "tabs": {
+      "aria": "Mod sections",
+      "installed": "Installed",
+      "load_order": "Load order",
+      "collections": "Collections",
+      "history": "History"
+    },
+    "side": {
+      "server": "Server",
+      "client": "Client",
+      "both": "Server and client",
+      "unknown": "Unknown"
+    },
+    "side_hint": {
+      "server": "Runs on the server only. Players don't need it.",
+      "client": "For players only. Does nothing on a dedicated server.",
+      "both": "Goes on the server, and every player needs the same version.",
+      "unknown": "The source doesn't say whether players need this mod."
+    },
+    "side_legend": "What the sides mean",
+    "delivery": {
+      "automatic": "The game sends it to players",
+      "manual": "Players install it themselves",
+      "not_needed": "Players don't need it",
+      "unknown": "Unclear how players get it"
+    },
+    "origin": {
+      "ugsm": "Via UGSM",
+      "ugsm_hint": "Installed through UGSM: its files and checksums are known.",
+      "found_on_disk": "Found in folder",
+      "found_on_disk_hint": "Put there by hand or by the game. UGSM doesn't know where it came from."
+    },
+    "source": {
+      "modrinth": "Modrinth",
+      "steam-workshop": "Steam Workshop",
+      "hangar": "Hangar",
+      "thunderstore": "Thunderstore",
+      "curseforge": "CurseForge",
+      "local": "Local files"
+    },
+    "game": {
+      "minecraft-java": "Minecraft: Java Edition",
+      "project-zomboid": "Project Zomboid"
+    },
+    "installed": {
+      "count": {
+        "zero": "No mods",
+        "one": "{n} mod",
+        "few": "{n} mods",
+        "many": "{n} mods"
+      },
+      "enabled": "Enabled",
+      "remove_aria": "Remove {name}",
+      "toggle_aria": "{name}",
+      "no_version": "version unknown",
+      "empty": "No mods on this server yet. Apply a collection to add a whole set at once.",
+      "check_updates": "Check for updates",
+      "checking": "Checking…",
+      "updates_title": "Updates",
+      "no_updates": "Everything is up to date.",
+      "update": "Update",
+      "update_all": "Update all",
+      "issues_title": "Worth a look",
+      "list_title": "Mods on the server"
+    },
+    "load_order": {
+      "hint": "Mods load from top to bottom. Use the arrows, or select a mod and press Alt+↑ or Alt+↓.",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "after": "Loads after: {list}",
+      "moved": "{name}: position {pos} of {total}",
+      "save": "Save order",
+      "reset": "Reset",
+      "unsaved": "The order has changed but isn't saved yet.",
+      "disabled": "off",
+      "empty": "Nothing to order: the server has no mods."
+    },
+    "collections": {
+      "lede": "A collection is a saved set of mods with exact versions. Apply it to a server to get the same mods there.",
+      "create": "New from {server}",
+      "import": "Import…",
+      "empty": "No collections yet. Save the mods of a server to make the first one.",
+      "mods": {
+        "zero": "Empty",
+        "one": "{n} mod",
+        "few": "{n} mods",
+        "many": "{n} mods"
+      },
+      "updated": "Changed {date}",
+      "apply": "Apply to {server}",
+      "clone": "Copy",
+      "rename": "Rename",
+      "export": "Export",
+      "delete": "Delete",
+      "show": "Show mods",
+      "hide": "Hide mods",
+      "actions_aria": "Actions for {name}",
+      "name_label": "Name",
+      "new_title": "New collection",
+      "new_body": "Saves the mods that are on {server} right now, with their versions.",
+      "clone_title": "Copy collection",
+      "clone_name": "{name} (copy)",
+      "rename_title": "Rename collection",
+      "save": "Save",
+      "delete_title": "Delete “{name}”?",
+      "delete_body": "Only the collection is deleted. Mods on servers stay as they are.",
+      "exported": "Saved to {path}",
+      "imported": "Collection “{name}” added",
+      "created": "Collection “{name}” created",
+      "deleted": "Collection deleted",
+      "renamed": "Renamed",
+      "kept_manual_title": "Left as is",
+      "kept_manual_body": "These mods were put on the server by hand, so the collection doesn't touch them:",
+      "target_title": "Collection and server",
+      "apply_title": "Apply “{name}” to {server}",
+      "constraints": "Made for {target}",
+      "unsupported_server": "To save or apply collections, pick a server with mod support.",
+      "optional": "optional",
+      "other_game": "For another game"
+    },
+    "history": {
+      "lede": "Every mod change on this server. A change can be undone while its backup copy exists.",
+      "empty": "No changes yet.",
+      "outcome": {
+        "applied": "Applied",
+        "rolled_back": "Rolled back",
+        "failed": "Failed"
+      },
+      "undo": "Undo",
+      "undo_title": "Undo this change?",
+      "undo_body": "Files touched by this change are restored from the copy made right before it. Changes made later stay.",
+      "undone": "Change undone",
+      "backup": "Backup: {path}",
+      "reason": "Reason: {error}",
+      "action": {
+        "install": "Installed {name} {to}",
+        "update": "Updated {name}: {from} → {to}",
+        "remove": "Removed {name}",
+        "enable": "Turned on {name}",
+        "disable": "Turned off {name}",
+        "load_order": "Changed the load order",
+        "apply_collection": "Applied collection “{name}”"
+      }
+    },
+    "review": {
+      "title_enable": "Turn on {name}",
+      "title_disable": "Turn off {name}",
+      "title_remove": "Remove {name}",
+      "title_update": "Update {name}",
+      "title_update_all": "Update all mods",
+      "title_load_order": "Save load order",
+      "preparing": "Working out what will change…",
+      "files": "What happens to files",
+      "no_ops": "No files will change.",
+      "op": {
+        "put": "Add",
+        "remove": "Delete",
+        "rename": "Rename",
+        "write_text": "Rewrite"
+      },
+      "issues": "After the change",
+      "no_issues": "No problems found.",
+      "safety": "Before changing anything, UGSM copies the files it will touch. If something fails, everything is put back as it was.",
+      "blocked": "Can't apply yet: deal with the errors above first.",
+      "apply": "Apply",
+      "applying": "Applying…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "outcome": {
+        "applied": "Done, the changes are applied.",
+        "ops": "File operations: {n}",
+        "rolled_back": "The change didn't go through, so everything was put back as it was.",
+        "rollback_failed": "The change failed, and putting the files back failed too. Restore them from the backup copy.",
+        "reason": "Reason: {error}",
+        "backup": "Backup copy: {path}"
+      }
+    },
+    "level": {
+      "info": "Note",
+      "warning": "Warning",
+      "error": "Error"
+    },
+    "issue": {
+      "client_only_on_server": "{mod} is a client mod and does nothing on the server. You can remove it from the server.",
+      "players_must_install": "Players have to install these themselves: {mods}.",
+      "side_unknown": "{mod}: the source doesn't say whether players need it. Check the mod's page.",
+      "duplicate": "{mod} is installed twice. Keep one copy.",
+      "missing_dependency": "{mod} needs {dependency}, but it isn't installed.",
+      "dependency_disabled": "{mod} needs {dependency}, but it's turned off.",
+      "incompatible": "{mod} doesn't work together with {other}.",
+      "optional_missing": "{mod} can work with {dependency}, which isn't installed. That's optional.",
+      "dependency_version_mismatch": "{mod} needs {dependency} {required}, but {installed} is installed.",
+      "load_order_cycle": "These mods each want to load before the other: {mods}. No order can satisfy that.",
+      "load_order_violation": "{mod} should load after {after}.",
+      "collection_wrong_game": "“{collection}” is for a different game and can't be applied to {server}.",
+      "collection_game_version_differs": "The collection was made for game version {expected}, the server runs {actual}. Some mods may not work.",
+      "collection_loader_differs": "The collection was made for {expected}, the server uses {actual}.",
+      "unknown": "Problem “{code}”",
+      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it."
     }
   }
 }

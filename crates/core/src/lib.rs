@@ -10,6 +10,7 @@ pub mod error;
 pub mod fsutil;
 pub mod instance;
 pub mod logging;
+pub mod mods;
 pub mod paths;
 pub mod settings;
 pub mod storage;

@@ -20,6 +20,7 @@ import type {
   SlotInfo,
   TargetStatus,
 } from "./types";
+import { devMods } from "./dev-mods";
 
 let settings: Settings = {
   schema_version: 1,
@@ -92,6 +93,7 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
       return undefined;
     default:
       if (cmd in maintenance) return maintenance[cmd](args ?? {});
+      if (cmd.startsWith("mods_") || cmd.startsWith("collection")) return devMods(cmd, args ?? {}, params.has("empty"));
       throw { code: "unknown_command", message: cmd };
   }
 }

@@ -74,9 +74,10 @@ mod tests {
         r.register(Arc::new(TestGame::new()));
         let caps = r.capabilities("test-game").unwrap();
         assert!(caps.contains(Capabilities::LIFECYCLE | Capabilities::CONFIG | Capabilities::CONSOLE_INPUT));
+        assert!(caps.contains(Capabilities::MODS), "test-game implements ModPlatform");
         assert!(
-            !caps.contains(Capabilities::MODS),
-            "reserved capabilities cannot be claimed yet"
+            !caps.contains(Capabilities::RCON),
+            "capabilities without an implementation are never claimed"
         );
         assert_eq!(r.get("nope").err().unwrap().code(), "unknown_game");
         let s = &r.summaries()[0];

@@ -185,3 +185,175 @@ export interface AppliedFix {
   record: FixRecord;
   backup: "created" | "already_current" | "not_needed";
 }
+
+// ---- Mods (crates/core/src/mods/model.rs, src-tauri mods commands) ----
+
+export type Side = "server" | "client" | "both" | "unknown";
+export type ClientDelivery = "automatic" | "manual" | "not_needed" | "unknown";
+export type Origin = "ugsm" | "found_on_disk";
+export type DependencyKind = "required" | "optional" | "incompatible" | "embedded";
+export type WarningLevel = "info" | "warning" | "error";
+export type Stability = "release" | "beta" | "alpha";
+
+export interface ModKey {
+  source: string;
+  project: string;
+}
+
+export interface ModRef extends ModKey {
+  version: string | null;
+}
+
+export interface Dependency {
+  target: ModRef;
+  kind: DependencyKind;
+}
+
+export interface InstalledFile {
+  path: string;
+  sha256: string;
+  size: number;
+}
+
+export interface InstalledMod {
+  ref: ModRef;
+  display_name: string;
+  version_label: string | null;
+  files: InstalledFile[];
+  side: Side;
+  client_delivery: ClientDelivery;
+  enabled: boolean;
+  deps: Dependency[];
+  origin: Origin;
+  load_after: string[];
+  load_before: string[];
+}
+
+export interface RemoteFile {
+  url: string;
+  file_name: string;
+  sha256: string | null;
+  sha512: string | null;
+  sha1: string | null;
+  size: number | null;
+  dest_dir: string;
+}
+
+export interface ModVersion {
+  ref: ModRef;
+  version_label: string;
+  published_at: string | null;
+  game_versions: string[];
+  loaders: string[];
+  deps: Dependency[];
+  files: RemoteFile[];
+  stability: Stability;
+}
+
+export type ModChange =
+  | { op: "install"; ref: ModRef }
+  | { op: "update"; key: ModKey; to: string | null }
+  | { op: "remove"; key: ModKey }
+  | { op: "set_enabled"; key: ModKey; enabled: boolean };
+
+export type FileOp =
+  | { op: "put"; from: string; to: string; sha256: string }
+  | { op: "remove"; path: string }
+  | { op: "rename"; from: string; to: string }
+  | { op: "write_text"; path: string; contents: string };
+
+export interface ModIssue {
+  level: WarningLevel;
+  code: string;
+  params: Record<string, string>;
+}
+
+export interface ApplyPlan {
+  ops: FileOp[];
+  result: InstalledMod[];
+  issues: ModIssue[];
+}
+
+export type ApplyOutcome =
+  | { status: "applied"; backup_dir: string; ops_applied: number }
+  | { status: "rolled_back"; backup_dir: string; error_code: string }
+  | { status: "rollback_failed"; backup_dir: string; error_code: string };
+
+export interface ModServer {
+  id: string;
+  name: string;
+  game_id: string;
+  mods_supported: boolean;
+  load_order_supported: boolean;
+  sources: string[];
+}
+
+export interface InstalledMods {
+  mods: InstalledMod[];
+  issues: ModIssue[];
+}
+
+export interface UpdateInfo {
+  key: ModKey;
+  current: string | null;
+  latest: ModVersion;
+}
+
+export type HistoryAction = "install" | "update" | "remove" | "enable" | "disable" | "load_order" | "apply_collection";
+export type HistoryOutcome = "applied" | "rolled_back" | "failed";
+
+export interface HistoryEntry {
+  id: number;
+  server_id: string;
+  batch_id: string;
+  at: string;
+  action: HistoryAction;
+  source: string | null;
+  project: string | null;
+  display_name: string | null;
+  from_version: string | null;
+  to_version: string | null;
+  outcome: HistoryOutcome;
+  backup_path: string | null;
+  error_code: string | null;
+}
+
+export interface CollectionSummary {
+  id: string;
+  name: string;
+  game_id: string;
+  mod_count: number;
+  updated_at: string;
+}
+
+export interface CollectionMod {
+  source: string;
+  project: string;
+  version: string | null;
+  version_label: string | null;
+  display_name: string;
+  file_sha256: string | null;
+  side: Side;
+  enabled: boolean;
+  required: boolean;
+}
+
+export interface ModCollection {
+  format: string;
+  format_version: number;
+  id: string;
+  name: string;
+  game_id: string;
+  constraints: { game_version: string | null; loader: string | null };
+  mods: CollectionMod[];
+  load_order: ModKey[] | null;
+  created_at: string;
+  updated_at: string;
+  notes: string | null;
+}
+
+export interface CollectionApplyPlan {
+  plan: ApplyPlan;
+  target_issues: ModIssue[];
+  kept_manual: ModKey[];
+}

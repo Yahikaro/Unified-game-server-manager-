@@ -4,6 +4,7 @@
 mod commands;
 mod i18n;
 mod maintenance;
+mod mods_commands;
 mod state;
 mod tray;
 
@@ -69,11 +70,33 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
     }
 
     let db = Database::open(&paths.database_file())?;
+    let registry = state::build_registry();
+    // Finish mod changes interrupted by a crash or power loss: roll them back.
+    {
+        let env = ugsm_core::mods::service::ModEnv {
+            registry: &registry,
+            conn: db.conn(),
+            backups_dir: &paths.backups_dir,
+            cache_dir: &paths.temp_dir,
+            fail_after_ops: None,
+        };
+        for (server, result) in ugsm_core::mods::service::recover_all(&env) {
+            match result {
+                Ok(dirs) if !dirs.is_empty() => {
+                    tracing::warn!(topic = "mods", msg_key = "mods.recovered", server = %server, count = dirs.len(), "interrupted mod changes rolled back")
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    tracing::error!(topic = "mods", msg_key = "mods.recover_failed", server = %server, error = %e, "could not roll back an interrupted mod change")
+                }
+            }
+        }
+    }
     Ok(AppState {
         base,
         settings: Mutex::new(settings),
         paths: Mutex::new(paths),
-        registry: state::build_registry(),
+        registry,
         db: Mutex::new(db),
         logs,
         settings_recovered: loaded.recovered_from_corruption,
@@ -119,6 +142,25 @@ pub fn run() {
             maintenance::apply_fix,
             maintenance::undo_fix,
             maintenance::list_fixes,
+            mods_commands::mods_servers,
+            mods_commands::mods_installed,
+            mods_commands::mods_plan,
+            mods_commands::mods_apply,
+            mods_commands::mods_updates,
+            mods_commands::mods_plan_load_order,
+            mods_commands::mods_set_load_order,
+            mods_commands::mods_history,
+            mods_commands::mods_undo,
+            mods_commands::collections_list,
+            mods_commands::collection_get,
+            mods_commands::collection_from_server,
+            mods_commands::collection_clone,
+            mods_commands::collection_rename,
+            mods_commands::collection_delete,
+            mods_commands::collection_export,
+            mods_commands::collection_import,
+            mods_commands::collection_plan_apply,
+            mods_commands::collection_apply,
         ])
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
