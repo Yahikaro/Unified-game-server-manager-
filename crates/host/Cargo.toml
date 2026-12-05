@@ -1,0 +1,39 @@
+[package]
+name = "ugsm-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Per-server host process: owns the server's console, process tree and IPC socket"
+
+[[bin]]
+name = "ugsm-host"
+path = "src/main.rs"
+
+# Test-only fake game server used by integration tests.
+[[bin]]
+name = "fake-server"
+path = "src/bin/fake_server.rs"
+test = false
+
+[dependencies]
+ugsm-core = { path = "../core", default-features = false }
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "macros", "process", "io-util", "net", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_Console",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true
+ugsm-core = { path = "../core", default-features = false, features = ["host-client"] }
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }

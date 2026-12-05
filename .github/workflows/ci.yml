@@ -60,8 +60,8 @@ jobs:
           cache-dependency-path: ui/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: ui
-      - name: Core tests on Windows
-        run: cargo test -p ugsm-core
+      - name: Core and host tests on Windows
+        run: cargo test -p ugsm-core -p ugsm-host
       - name: Build installers
         run: ui/node_modules/.bin/tauri build
       - uses: actions/upload-artifact@v4

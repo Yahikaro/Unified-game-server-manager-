@@ -12,13 +12,20 @@ thiserror.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 time.workspace = true
-rusqlite.workspace = true
+rusqlite = { workspace = true, optional = true }
 bitflags.workspace = true
 dirs.workspace = true
+tokio = { version = "1", features = ["net", "io-util", "time", "process"], optional = true }
 
 [dev-dependencies]
 tempfile.workspace = true
+tokio = { version = "1", features = ["rt", "macros"] }
 
 [features]
+default = ["storage", "host-client"]
+# SQLite database. Off for the small ugsm-host binary.
+storage = ["dep:rusqlite"]
+# Client side of the ugsm-host protocol (used by the app and tests).
+host-client = ["dep:tokio"]
 # Registers the fake `test-game` adapter. For development builds only.
 test-game = []

@@ -16,6 +16,7 @@ pub enum Error {
         #[source]
         source: serde_json::Error,
     },
+    #[cfg(feature = "storage")]
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
     #[error("database schema version {found} is newer than this application supports ({supported})")]
@@ -34,6 +35,7 @@ impl Error {
         match self {
             Error::Io { .. } => "io",
             Error::Json { .. } => "json",
+            #[cfg(feature = "storage")]
             Error::Db(_) => "db",
             Error::DbTooNew { .. } => "db_too_new",
             Error::InvalidSetting { .. } => "invalid_setting",
