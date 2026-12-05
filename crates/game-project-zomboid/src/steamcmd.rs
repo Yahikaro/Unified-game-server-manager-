@@ -11,10 +11,7 @@ use std::path::Path;
 /// `public` is the default stable branch (Build 42 since 2026). Others were taken from SteamCMD
 /// `app_info_print 380870` documentation in hosting guides; the real list must be fetched at runtime
 /// with [`app_info_args`] + [`parse_branches`], this list is only an offline fallback.
-pub const KNOWN_BRANCHES: &[(&str, &str)] = &[
-    ("public", "Stable (default)"),
-    ("legacy41", "Build 41 (legacy)"),
-];
+pub const KNOWN_BRANCHES: &[(&str, &str)] = &[("public", "Stable (default)"), ("legacy41", "Build 41 (legacy)")];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Branch {
@@ -72,23 +69,14 @@ pub fn parse_branches(output: &str) -> Vec<Branch> {
         return Vec::new();
     };
     let id = crate::SERVER_APP_ID.to_string();
-    let Some(b) = doc
-        .path(&[&id, "depots", "branches"])
-        .and_then(crate::vdf::Vdf::as_obj)
-    else {
+    let Some(b) = doc.path(&[&id, "depots", "branches"]).and_then(crate::vdf::Vdf::as_obj) else {
         return Vec::new();
     };
     b.iter()
         .map(|(name, v)| Branch {
             name: name.clone(),
-            description: v
-                .get("description")
-                .and_then(|x| x.as_str())
-                .map(str::to_string),
-            build_id: v
-                .get("buildid")
-                .and_then(|x| x.as_str())
-                .map(str::to_string),
+            description: v.get("description").and_then(|x| x.as_str()).map(str::to_string),
+            build_id: v.get("buildid").and_then(|x| x.as_str()).map(str::to_string),
             password_protected: v.get("pwdrequired").and_then(|x| x.as_str()) == Some("1"),
         })
         .collect()
@@ -124,9 +112,7 @@ pub fn parse_line(line: &str) -> Option<SteamCmdEvent> {
             .unwrap_or_else(|| rest.to_string());
         return Some(SteamCmdEvent::Failed { reason });
     }
-    if (l.starts_with('[') && l.contains("Downloading update"))
-        || l.contains("Checking for available updates")
-    {
+    if (l.starts_with('[') && l.contains("Downloading update")) || l.contains("Checking for available updates") {
         return Some(SteamCmdEvent::SelfUpdate);
     }
     if let Some(i) = l.find("Update state") {
@@ -223,11 +209,6 @@ mod tests {
         assert_eq!(b.len(), 3);
         let l = b.iter().find(|x| x.name == "legacy41").unwrap();
         assert_eq!(l.description.as_deref(), Some("Build 41"));
-        assert!(
-            b.iter()
-                .find(|x| x.name == "secret")
-                .unwrap()
-                .password_protected
-        );
+        assert!(b.iter().find(|x| x.name == "secret").unwrap().password_protected);
     }
 }

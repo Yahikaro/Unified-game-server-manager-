@@ -14,11 +14,9 @@ pub enum Vdf {
 impl Vdf {
     pub fn get(&self, key: &str) -> Option<&Vdf> {
         match self {
-            Vdf::Obj(m) => m.get(key).or_else(|| {
-                m.iter()
-                    .find(|(k, _)| k.eq_ignore_ascii_case(key))
-                    .map(|(_, v)| v)
-            }),
+            Vdf::Obj(m) => m
+                .get(key)
+                .or_else(|| m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v)),
             Vdf::Str(_) => None,
         }
     }
@@ -135,21 +133,11 @@ fn parse_obj(t: &[Tok], pos: &mut usize, top: bool) -> crate::Result<Vdf> {
                         *pos += 1;
                         parse_obj(t, pos, false)?
                     }
-                    _ => {
-                        return Err(crate::Error::parse(
-                            "vdf",
-                            format!("missing value for key {k}"),
-                        ))
-                    }
+                    _ => return Err(crate::Error::parse("vdf", format!("missing value for key {k}"))),
                 };
                 m.insert(k.clone(), v);
             }
-            Some(other) => {
-                return Err(crate::Error::parse(
-                    "vdf",
-                    format!("unexpected token {other:?}"),
-                ))
-            }
+            Some(other) => return Err(crate::Error::parse("vdf", format!("unexpected token {other:?}"))),
         }
     }
 }
@@ -166,30 +154,18 @@ pub struct AcfWorkshopItem {
 
 pub fn workshop_items_from_acf(text: &str) -> crate::Result<Vec<AcfWorkshopItem>> {
     let doc = parse(text)?;
-    let Some(items) = doc
-        .path(&["AppWorkshop", "WorkshopItemsInstalled"])
-        .and_then(Vdf::as_obj)
-    else {
+    let Some(items) = doc.path(&["AppWorkshop", "WorkshopItemsInstalled"]).and_then(Vdf::as_obj) else {
         return Ok(Vec::new());
     };
     let mut out = Vec::new();
     for (k, v) in items {
         let Ok(id) = k.parse::<u64>() else { continue };
-        let num = |key: &str| {
-            v.get(key)
-                .and_then(Vdf::as_str)
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0)
-        };
+        let num = |key: &str| v.get(key).and_then(Vdf::as_str).and_then(|s| s.parse().ok()).unwrap_or(0);
         out.push(AcfWorkshopItem {
             id,
             size: num("size"),
             time_updated: num("timeupdated"),
-            manifest: v
-                .get("manifest")
-                .and_then(Vdf::as_str)
-                .unwrap_or_default()
-                .to_string(),
+            manifest: v.get("manifest").and_then(Vdf::as_str).unwrap_or_default().to_string(),
         });
     }
     Ok(out)
@@ -208,11 +184,7 @@ pub struct AppManifestInfo {
 pub fn app_manifest_info(text: &str) -> crate::Result<AppManifestInfo> {
     let doc = parse(text)?;
     let st = doc.get("AppState");
-    let s = |path: &[&str]| {
-        st.and_then(|v| v.path(path))
-            .and_then(Vdf::as_str)
-            .map(str::to_string)
-    };
+    let s = |path: &[&str]| st.and_then(|v| v.path(path)).and_then(Vdf::as_str).map(str::to_string);
     Ok(AppManifestInfo {
         build_id: s(&["buildid"]),
         beta_key: s(&["UserConfig", "BetaKey"])

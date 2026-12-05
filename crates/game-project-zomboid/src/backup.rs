@@ -68,10 +68,7 @@ pub enum Strategy {
     /// Server is stopped: plain copy.
     Offline,
     /// Server is running: `save`, wait for the save marker, copy, verify stability.
-    SaveThenVerify {
-        save_timeout: Duration,
-        max_attempts: u8,
-    },
+    SaveThenVerify { save_timeout: Duration, max_attempts: u8 },
 }
 
 pub fn strategy(running: bool) -> Strategy {
@@ -162,11 +159,7 @@ pub fn list_builtin_backups(data: &DataLayout) -> Vec<BuiltinBackup> {
             continue;
         }
         let kind = kind_dir.file_name().to_string_lossy().to_string();
-        for f in std::fs::read_dir(kind_dir.path())
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
+        for f in std::fs::read_dir(kind_dir.path()).into_iter().flatten().flatten() {
             let p = f.path();
             if p.extension().and_then(|e| e.to_str()) == Some("zip") {
                 let m = f.metadata().ok();
@@ -202,25 +195,10 @@ mod tests {
         fs::create_dir_all(d.path().join("Logs")).unwrap();
         fs::write(d.path().join("Logs").join("a.txt"), b"log").unwrap();
         fs::create_dir_all(d.path().join("backups").join("startup")).unwrap();
-        fs::write(
-            d.path()
-                .join("backups")
-                .join("startup")
-                .join("backup_1.zip"),
-            b"zip",
-        )
-        .unwrap();
+        fs::write(d.path().join("backups").join("startup").join("backup_1.zip"), b"zip").unwrap();
         // another server's save must not be included in World target
         fs::create_dir_all(d.path().join("Saves").join("Multiplayer").join("other")).unwrap();
-        fs::write(
-            d.path()
-                .join("Saves")
-                .join("Multiplayer")
-                .join("other")
-                .join("x.bin"),
-            b"o",
-        )
-        .unwrap();
+        fs::write(d.path().join("Saves").join("Multiplayer").join("other").join("x.bin"), b"o").unwrap();
         (d, data)
     }
 
@@ -228,10 +206,7 @@ mod tests {
     fn world_target_files() {
         let (_d, data) = setup();
         let s = snapshot(&target(&data, TargetKind::World)).unwrap();
-        let names: Vec<String> = s
-            .keys()
-            .map(|p| p.to_string_lossy().replace('\\', "/"))
-            .collect();
+        let names: Vec<String> = s.keys().map(|p| p.to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(
             names,
             vec![
@@ -248,9 +223,7 @@ mod tests {
     fn server_data_excludes_logs_and_builtin() {
         let (_d, data) = setup();
         let s = snapshot(&target(&data, TargetKind::ServerData)).unwrap();
-        assert!(s
-            .keys()
-            .all(|p| !p.starts_with("Logs") && !p.starts_with("backups")));
+        assert!(s.keys().all(|p| !p.starts_with("Logs") && !p.starts_with("backups")));
         assert!(s.keys().any(|p| p.starts_with("Saves/Multiplayer/other")));
     }
 

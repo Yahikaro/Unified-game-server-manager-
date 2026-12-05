@@ -28,9 +28,6 @@ impl Error {
         }
     }
     pub fn parse(what: &'static str, msg: impl Into<String>) -> Self {
-        Error::Parse {
-            what,
-            msg: msg.into(),
-        }
+        Error::Parse { what, msg: msg.into() }
     }
 }

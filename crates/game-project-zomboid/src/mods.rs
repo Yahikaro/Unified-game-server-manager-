@@ -78,11 +78,7 @@ impl ModSet {
 
     /// Plan writing this set into the ini. Style: keep the file's current style if it has one,
     /// otherwise derive it from the game version.
-    pub fn plan_write(
-        &self,
-        ini: &crate::ini::IniDocument,
-        version: Option<PzVersion>,
-    ) -> crate::Result<crate::ini::ChangePlan> {
+    pub fn plan_write(&self, ini: &crate::ini::IniDocument, version: Option<PzVersion>) -> crate::Result<crate::ini::ChangePlan> {
         let style = ini
             .get("Mods")
             .and_then(ModListStyle::detect)
@@ -97,12 +93,7 @@ impl ModSet {
             }
         }
         let mods = format_mod_list(&self.mods, style);
-        let items = self
-            .workshop_items
-            .iter()
-            .map(u64::to_string)
-            .collect::<Vec<_>>()
-            .join(";");
+        let items = self.workshop_items.iter().map(u64::to_string).collect::<Vec<_>>().join(";");
         let maps = self.maps.join(";");
         ini.plan_set(&[("WorkshopItems", &items), ("Mods", &mods), ("Map", &maps)])
     }
@@ -115,10 +106,7 @@ pub fn parse_workshop_ref(input: &str) -> Option<u64> {
         return Some(v);
     }
     let idx = s.find("id=")?;
-    let digits: String = s[idx + 3..]
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect();
+    let digits: String = s[idx + 3..].chars().take_while(char::is_ascii_digit).collect();
     digits.parse().ok()
 }
 
@@ -164,11 +152,7 @@ impl ModInfo {
             };
             let v = v.trim();
             let opt = || {
-                if v.is_empty() {
-                    None
-                } else {
-                    Some(v.to_string())
-                }
+                if v.is_empty() { None } else { Some(v.to_string()) }
             };
             match k.trim().to_ascii_lowercase().as_str() {
                 "id" => m.id = v.to_string(),
@@ -177,9 +161,7 @@ impl ModInfo {
                 "author" | "authors" => m.author = opt(),
                 "url" => m.url = opt(),
                 "modversion" => m.mod_version = opt(),
-                "pzversion" | "versionmin" => {
-                    m.min_game_version = m.min_game_version.take().or_else(opt)
-                }
+                "pzversion" | "versionmin" => m.min_game_version = m.min_game_version.take().or_else(opt),
                 "versionmax" => m.max_game_version = opt(),
                 "require" => m.require.extend(split_refs(v)),
                 "loadmodafter" => m.load_after.extend(split_refs(v)),
@@ -274,21 +256,14 @@ fn version_dirs(folder: &Path) -> Vec<(PzVersion, PathBuf)> {
 pub fn select_info_dir(folder: &Path, game: Option<PzVersion>) -> Option<PathBuf> {
     let b41 = game.map(|g| g.is_b41()).unwrap_or(false);
     if b41 {
-        return folder
-            .join("mod.info")
-            .is_file()
-            .then(|| folder.to_path_buf());
+        return folder.join("mod.info").is_file().then(|| folder.to_path_buf());
     }
     let candidates: Vec<_> = version_dirs(folder)
         .into_iter()
         .filter(|(v, p)| v.major >= 42 && p.join("mod.info").is_file())
         .collect();
     let chosen = match game {
-        Some(g) => candidates
-            .iter()
-            .rev()
-            .find(|(v, _)| *v <= g)
-            .or_else(|| candidates.first()),
+        Some(g) => candidates.iter().rev().find(|(v, _)| *v <= g).or_else(|| candidates.first()),
         None => candidates.last(),
     };
     if let Some((_, p)) = chosen {
@@ -297,10 +272,7 @@ pub fn select_info_dir(folder: &Path, game: Option<PzVersion>) -> Option<PathBuf
     if folder.join("common").join("mod.info").is_file() {
         return Some(folder.join("common"));
     }
-    folder
-        .join("mod.info")
-        .is_file()
-        .then(|| folder.to_path_buf())
+    folder.join("mod.info").is_file().then(|| folder.to_path_buf())
 }
 
 fn list_dirs(p: &Path) -> Vec<String> {
@@ -342,11 +314,7 @@ fn classify(info: &ModInfo, origin: ModOrigin) -> (Side, ClientDelivery) {
     (Side::Both, delivery)
 }
 
-fn load_folder(
-    folder: &Path,
-    origin: ModOrigin,
-    game: Option<PzVersion>,
-) -> Option<crate::Result<InstalledMod>> {
+fn load_folder(folder: &Path, origin: ModOrigin, game: Option<PzVersion>) -> Option<crate::Result<InstalledMod>> {
     let info_dir = select_info_dir(folder, game)?;
     let text = match std::fs::read_to_string(info_dir.join("mod.info")) {
         Ok(t) => t,
@@ -386,11 +354,7 @@ pub struct ModCatalog {
 
 impl ModCatalog {
     /// Scan `<install>/steamapps/workshop/content/108600` plus optional local mod folders.
-    pub fn scan(
-        workshop_content: &Path,
-        local_mod_dirs: &[PathBuf],
-        game: Option<PzVersion>,
-    ) -> Self {
+    pub fn scan(workshop_content: &Path, local_mod_dirs: &[PathBuf], game: Option<PzVersion>) -> Self {
         let mut cat = ModCatalog::default();
         for item in list_dirs(workshop_content) {
             let Ok(wid) = item.parse::<u64>() else {
@@ -407,10 +371,7 @@ impl ModCatalog {
         }
         for dir in local_mod_dirs {
             for f in list_dirs(dir) {
-                cat.push(
-                    load_folder(&dir.join(&f), ModOrigin::Local, game),
-                    &dir.join(&f),
-                );
+                cat.push(load_folder(&dir.join(&f), ModOrigin::Local, game), &dir.join(&f));
             }
         }
         cat
@@ -433,10 +394,7 @@ impl ModCatalog {
     }
 
     pub fn mods_in_item(&self, wid: u64) -> Vec<&InstalledMod> {
-        self.mods
-            .iter()
-            .filter(|m| m.origin == ModOrigin::Workshop(wid))
-            .collect()
+        self.mods.iter().filter(|m| m.origin == ModOrigin::Workshop(wid)).collect()
     }
 }
 
@@ -532,10 +490,9 @@ impl ModIssue {
     pub fn severity(&self) -> Severity {
         use ModIssue::*;
         match self {
-            ItemNotDownloaded { .. }
-            | ItemUnused { .. }
-            | JavaModClientManual { .. }
-            | LocalModClientManual { .. } => Severity::Info,
+            ItemNotDownloaded { .. } | ItemUnused { .. } | JavaModClientManual { .. } | LocalModClientManual { .. } => {
+                Severity::Info
+            }
             LoadOrder { .. }
             | DuplicateMod { .. }
             | AmbiguousModId { .. }
@@ -558,13 +515,7 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
     let by_id = cat.by_id();
     let listed_items: HashSet<u64> = set.workshop_items.iter().copied().collect();
     let enabled: HashSet<&str> = set.mods.iter().map(String::as_str).collect();
-    let pos: HashMap<&str, usize> = set
-        .mods
-        .iter()
-        .enumerate()
-        .rev()
-        .map(|(i, m)| (m.as_str(), i))
-        .collect();
+    let pos: HashMap<&str, usize> = set.mods.iter().enumerate().rev().map(|(i, m)| (m.as_str(), i)).collect();
 
     for (folder, error) in &cat.broken {
         issues.push(ModIssue::BrokenModInfo {
@@ -575,18 +526,11 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
     for &wid in &set.workshop_items {
         if !cat.downloaded_items.contains(&wid) {
             issues.push(ModIssue::ItemNotDownloaded { item: wid });
-        } else if cat
-            .mods_in_item(wid)
-            .iter()
-            .all(|m| !enabled.contains(m.info.id.as_str()))
-        {
+        } else if cat.mods_in_item(wid).iter().all(|m| !enabled.contains(m.info.id.as_str())) {
             issues.push(ModIssue::ItemUnused { item: wid });
         }
     }
-    let any_not_downloaded = set
-        .workshop_items
-        .iter()
-        .any(|w| !cat.downloaded_items.contains(w));
+    let any_not_downloaded = set.workshop_items.iter().any(|w| !cat.downloaded_items.contains(w));
 
     let mut seen = HashSet::new();
     for (i, id) in set.mods.iter().enumerate() {
@@ -622,12 +566,10 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
             });
         }
         match m.origin {
-            ModOrigin::Workshop(w) if !listed_items.contains(&w) => {
-                issues.push(ModIssue::ItemNotListed {
-                    mod_id: id.clone(),
-                    item: w,
-                })
-            }
+            ModOrigin::Workshop(w) if !listed_items.contains(&w) => issues.push(ModIssue::ItemNotListed {
+                mod_id: id.clone(),
+                item: w,
+            }),
             ModOrigin::Local => issues.push(ModIssue::LocalModClientManual { mod_id: id.clone() }),
             _ => {}
         }
@@ -648,23 +590,24 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
             }
         }
         for a in &m.info.load_after {
-            if let Some(&p) = pos.get(a.as_str()) {
-                if p > i && !m.info.require.contains(a) {
-                    issues.push(ModIssue::LoadOrder {
-                        mod_id: id.clone(),
-                        must_load_after: a.clone(),
-                    });
-                }
+            if let Some(&p) = pos.get(a.as_str())
+                && p > i
+                && !m.info.require.contains(a)
+            {
+                issues.push(ModIssue::LoadOrder {
+                    mod_id: id.clone(),
+                    must_load_after: a.clone(),
+                });
             }
         }
         for b in &m.info.load_before {
-            if let Some(&p) = pos.get(b.as_str()) {
-                if p < i {
-                    issues.push(ModIssue::LoadOrder {
-                        mod_id: b.clone(),
-                        must_load_after: id.clone(),
-                    });
-                }
+            if let Some(&p) = pos.get(b.as_str())
+                && p < i
+            {
+                issues.push(ModIssue::LoadOrder {
+                    mod_id: b.clone(),
+                    must_load_after: id.clone(),
+                });
             }
         }
         for x in &m.info.incompatible {
@@ -675,20 +618,14 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
                 });
             }
         }
-        if let (Some(g), Some(req)) = (
-            game,
-            m.info
-                .min_game_version
-                .as_deref()
-                .and_then(PzVersion::parse),
-        ) {
-            if req > g {
-                issues.push(ModIssue::NeedsNewerGame {
-                    mod_id: id.clone(),
-                    required: req.to_string(),
-                    game: g.to_string(),
-                });
-            }
+        if let (Some(g), Some(req)) = (game, m.info.min_game_version.as_deref().and_then(PzVersion::parse))
+            && req > g
+        {
+            issues.push(ModIssue::NeedsNewerGame {
+                mod_id: id.clone(),
+                required: req.to_string(),
+                game: g.to_string(),
+            });
         }
         for map in &m.maps {
             if !set.maps.iter().any(|x| x == map) {
@@ -723,11 +660,7 @@ pub fn validate(set: &ModSet, cat: &ModCatalog, game: Option<PzVersion>) -> Vec<
 /// as possible (stable topological sort over the current order). Returns `Err(cycle members)` on a cycle.
 pub fn suggest_load_order(mods: &[String], cat: &ModCatalog) -> Result<Vec<String>, Vec<String>> {
     let by_id = cat.by_id();
-    let idx: BTreeMap<&str, usize> = mods
-        .iter()
-        .enumerate()
-        .map(|(i, m)| (m.as_str(), i))
-        .collect();
+    let idx: BTreeMap<&str, usize> = mods.iter().enumerate().map(|(i, m)| (m.as_str(), i)).collect();
     let n = mods.len();
     let mut after: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n]; // after[i] = must come before i
     for (i, id) in mods.iter().enumerate() {
@@ -735,17 +668,17 @@ pub fn suggest_load_order(mods: &[String], cat: &ModCatalog) -> Result<Vec<Strin
             continue;
         };
         for d in m.info.require.iter().chain(&m.info.load_after) {
-            if let Some(&j) = idx.get(d.as_str()) {
-                if j != i {
-                    after[i].insert(j);
-                }
+            if let Some(&j) = idx.get(d.as_str())
+                && j != i
+            {
+                after[i].insert(j);
             }
         }
         for d in &m.info.load_before {
-            if let Some(&j) = idx.get(d.as_str()) {
-                if j != i {
-                    after[j].insert(i);
-                }
+            if let Some(&j) = idx.get(d.as_str())
+                && j != i
+            {
+                after[j].insert(i);
             }
         }
     }
@@ -759,10 +692,7 @@ pub fn suggest_load_order(mods: &[String], cat: &ModCatalog) -> Result<Vec<Strin
                 out.push(mods[i].clone());
             }
             None => {
-                return Err((0..n)
-                    .filter(|&i| !placed[i])
-                    .map(|i| mods[i].clone())
-                    .collect());
+                return Err((0..n).filter(|&i| !placed[i]).map(|i| mods[i].clone()).collect());
             }
         }
     }
@@ -823,19 +753,14 @@ mod tests {
             vec!["Authentic Z - Current", "AuthenticZLite"]
         );
         assert!(parse_list("").is_empty());
-        assert_eq!(
-            format_mod_list(&["A".into(), "B".into()], ModListStyle::Backslash),
-            "\\A;\\B"
-        );
+        assert_eq!(format_mod_list(&["A".into(), "B".into()], ModListStyle::Backslash), "\\A;\\B");
     }
 
     #[test]
     fn workshop_refs() {
         assert_eq!(parse_workshop_ref("3619862853"), Some(3619862853));
         assert_eq!(
-            parse_workshop_ref(
-                "https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853&searchtext="
-            ),
+            parse_workshop_ref("https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853&searchtext="),
             Some(3619862853)
         );
         assert_eq!(parse_workshop_ref("nope"), None);
@@ -852,10 +777,7 @@ mod tests {
         assert!(m.java_jar.is_some());
         assert!(ModInfo::parse("name=x").is_err());
         // B41 style require
-        assert_eq!(
-            ModInfo::parse("id=a\nrequire=B,C").unwrap().require,
-            vec!["B", "C"]
-        );
+        assert_eq!(ModInfo::parse("id=a\nrequire=B,C").unwrap().require, vec!["B", "C"]);
     }
 
     #[test]
@@ -866,19 +788,13 @@ mod tests {
             mods: vec!["A".into(), "B".into()],
             maps: vec![VANILLA_MAP.into()],
         };
-        let p = set
-            .plan_write(&ini, Some(PzVersion::new(42, 22, 0)))
-            .unwrap();
+        let p = set.plan_write(&ini, Some(PzVersion::new(42, 22, 0))).unwrap();
         assert!(p.new_content.contains("Mods=\\A;\\B\n"));
         assert!(p.new_content.contains("WorkshopItems=1;2\n"));
         let empty = IniDocument::parse("Mods=\nWorkshopItems=\n");
-        let p = set
-            .plan_write(&empty, Some(PzVersion::new(42, 13, 0)))
-            .unwrap();
+        let p = set.plan_write(&empty, Some(PzVersion::new(42, 13, 0))).unwrap();
         assert!(p.new_content.contains("Mods=\\A;\\B"));
-        let p = set
-            .plan_write(&empty, Some(PzVersion::new(42, 22, 2)))
-            .unwrap();
+        let p = set.plan_write(&empty, Some(PzVersion::new(42, 22, 2))).unwrap();
         assert!(p.new_content.contains("Mods=A;B"));
     }
 
@@ -915,12 +831,7 @@ mod tests {
         cat.mods.push(fake("Unused", 3, |_| {}));
         let set = ModSet {
             workshop_items: vec![2, 3],
-            mods: vec![
-                "GearPhysics".into(),
-                "Gear".into(),
-                "ZombieBuddy".into(),
-                "Ghost".into(),
-            ],
+            mods: vec!["GearPhysics".into(), "Gear".into(), "ZombieBuddy".into(), "Ghost".into()],
             maps: vec![VANILLA_MAP.into()],
         };
         let issues = validate(&set, &cat, Some(PzVersion::new(42, 22, 2)));
@@ -935,9 +846,7 @@ mod tests {
         assert!(issues.contains(&ModIssue::JavaModClientManual {
             mod_id: "GearPhysics".into()
         }));
-        assert!(issues.contains(&ModIssue::ModNotFound {
-            mod_id: "Ghost".into()
-        }));
+        assert!(issues.contains(&ModIssue::ModNotFound { mod_id: "Ghost".into() }));
         assert!(issues.contains(&ModIssue::ItemUnused { item: 3 }));
 
         let order = suggest_load_order(&set.mods, &cat).unwrap();
@@ -950,10 +859,8 @@ mod tests {
     #[test]
     fn cycle_detected() {
         let mut cat = ModCatalog::default();
-        cat.mods
-            .push(fake("A", 1, |i| i.load_after = vec!["B".into()]));
-        cat.mods
-            .push(fake("B", 1, |i| i.load_after = vec!["A".into()]));
+        cat.mods.push(fake("A", 1, |i| i.load_after = vec!["B".into()]));
+        cat.mods.push(fake("B", 1, |i| i.load_after = vec!["A".into()]));
         assert!(suggest_load_order(&["A".into(), "B".into()], &cat).is_err());
     }
 }

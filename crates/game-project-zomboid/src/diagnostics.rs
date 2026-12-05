@@ -6,7 +6,7 @@
 
 use crate::ini::IniDocument;
 use crate::mods::{ModCatalog, ModIssue, ModSet};
-use crate::paths::{has_non_ascii, DataLayout, InstallLayout};
+use crate::paths::{DataLayout, InstallLayout, has_non_ascii};
 use crate::schema;
 use crate::version::PzVersion;
 use serde::{Deserialize, Serialize};
@@ -132,13 +132,10 @@ fn path_checks(ctx: &Context, out: &mut Vec<Finding>) {
             );
         }
     }
-    if let Ok(m) = std::fs::metadata(&ctx.data.root) {
-        if m.permissions().readonly() {
-            out.push(
-                Finding::new("data_dir_readonly", Severity::Error)
-                    .p("path", ctx.data.root.display()),
-            );
-        }
+    if let Ok(m) = std::fs::metadata(&ctx.data.root)
+        && m.permissions().readonly()
+    {
+        out.push(Finding::new("data_dir_readonly", Severity::Error).p("path", ctx.data.root.display()));
     }
 }
 
@@ -167,11 +164,11 @@ fn ini_checks(ctx: &Context, ini: &IniDocument, out: &mut Vec<Finding>) {
     if get("RCONPassword").is_empty() {
         out.push(Finding::new("rcon_disabled", Severity::Info));
     }
-    if let Ok(n) = get("MaxPlayers").parse::<u32>() {
-        if n > 32 {
-            // The game itself warns about this in the ini comment.
-            out.push(Finding::new("many_players", Severity::Info).p("players", n));
-        }
+    if let Ok(n) = get("MaxPlayers").parse::<u32>()
+        && n > 32
+    {
+        // The game itself warns about this in the ini comment.
+        out.push(Finding::new("many_players", Severity::Info).p("players", n));
     }
     if ctx.no_steam && !get("WorkshopItems").is_empty() {
         out.push(Finding::new("workshop_without_steam", Severity::Error));
@@ -189,10 +186,7 @@ fn port_checks(ctx: &Context, ini: &IniDocument, probe: &dyn PortProbe, out: &mu
                 }),
         );
     }
-    let mut mine = vec![
-        ("DefaultPort", ports.game, true),
-        ("UDPPort", ports.udp, true),
-    ];
+    let mut mine = vec![("DefaultPort", ports.game, true), ("UDPPort", ports.udp, true)];
     if let Some(r) = ports.rcon {
         mine.push(("RCONPort", r, false));
     }
@@ -207,11 +201,7 @@ fn port_checks(ctx: &Context, ini: &IniDocument, probe: &dyn PortProbe, out: &mu
             continue;
         }
         if !ctx.running {
-            let free = if udp {
-                probe.udp_free(port)
-            } else {
-                probe.tcp_free(port)
-            };
+            let free = if udp { probe.udp_free(port) } else { probe.tcp_free(port) };
             if !free {
                 out.push(
                     Finding::new("port_busy", Severity::Error)
@@ -252,12 +242,7 @@ fn mod_checks(ctx: &Context, set: &ModSet, cat: &ModCatalog, out: &mut Vec<Findi
         if let Ok(serde_json::Value::Object(m)) = serde_json::to_value(i) {
             for (k, v) in m {
                 if k != "code" {
-                    f = f.p(
-                        &k,
-                        v.as_str()
-                            .map(str::to_string)
-                            .unwrap_or_else(|| v.to_string()),
-                    );
+                    f = f.p(&k, v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()));
                 }
             }
         }
@@ -271,20 +256,12 @@ fn mod_checks(ctx: &Context, set: &ModSet, cat: &ModCatalog, out: &mut Vec<Findi
     if !missing_items.is_empty() {
         missing_items.sort();
         missing_items.dedup();
-        out.push(Finding::new("mods.fix_workshop_items", Severity::Info).fix(
-            Fix::AddWorkshopItems {
-                items: missing_items,
-            },
-        ));
+        out.push(Finding::new("mods.fix_workshop_items", Severity::Info).fix(Fix::AddWorkshopItems { items: missing_items }));
     }
     if order_problem {
         match crate::mods::suggest_load_order(&set.mods, cat) {
-            Ok(order) => out.push(
-                Finding::new("mods.fix_order", Severity::Info).fix(Fix::ReorderMods { order }),
-            ),
-            Err(cycle) => out.push(
-                Finding::new("mods.order_cycle", Severity::Error).p("mods", cycle.join(", ")),
-            ),
+            Ok(order) => out.push(Finding::new("mods.fix_order", Severity::Info).fix(Fix::ReorderMods { order })),
+            Err(cycle) => out.push(Finding::new("mods.order_cycle", Severity::Error).p("mods", cycle.join(", "))),
         }
     }
 }
@@ -301,24 +278,14 @@ fn last_run_checks(ctx: &Context, out: &mut Vec<Finding>) {
     for e in ctx.last_run_events {
         match e {
             OutOfMemory => {
-                let suggested =
-                    ((ctx.memory_mb as u64 + 2048).min(ctx.total_ram_mb.saturating_sub(3072)) / 512
-                        * 512) as u32;
-                out.push(Finding::new("crash_out_of_memory", Severity::Error).fix(
-                    Fix::SetMemory {
-                        memory_mb: suggested.max(ctx.memory_mb),
-                    },
-                ));
+                let suggested = ((ctx.memory_mb as u64 + 2048).min(ctx.total_ram_mb.saturating_sub(3072)) / 512 * 512) as u32;
+                out.push(Finding::new("crash_out_of_memory", Severity::Error).fix(Fix::SetMemory {
+                    memory_mb: suggested.max(ctx.memory_mb),
+                }));
             }
-            PortInUse { message } => {
-                out.push(Finding::new("crash_port_in_use", Severity::Error).p("message", message))
-            }
-            StartFailed { message } => {
-                out.push(Finding::new("start_failed", Severity::Error).p("message", message))
-            }
-            WorkshopError { message } => {
-                out.push(Finding::new("workshop_error", Severity::Error).p("message", message))
-            }
+            PortInUse { message } => out.push(Finding::new("crash_port_in_use", Severity::Error).p("message", message)),
+            StartFailed { message } => out.push(Finding::new("start_failed", Severity::Error).p("message", message)),
+            WorkshopError { message } => out.push(Finding::new("workshop_error", Severity::Error).p("message", message)),
             _ => {}
         }
     }
@@ -345,7 +312,9 @@ mod tests {
         let install = InstallLayout::new(dir.path().join("pz"));
         let data = DataLayout::new(dir.path().join("data"), ServerName::new("s").unwrap());
         std::fs::create_dir_all(&data.root).unwrap();
-        let ini = IniDocument::parse("Public=true\nPassword=\nMaxPlayers=300\nDefaultPort=16261\nUDPPort=16261\nRCONPassword=x\nRCONPort=27015\nPVP=maybe\n");
+        let ini = IniDocument::parse(
+            "Public=true\nPassword=\nMaxPlayers=300\nDefaultPort=16261\nUDPPort=16261\nRCONPassword=x\nRCONPort=27015\nPVP=maybe\n",
+        );
         let events = [crate::output::OutputEvent::OutOfMemory];
         let ctx = Context {
             install: &install,

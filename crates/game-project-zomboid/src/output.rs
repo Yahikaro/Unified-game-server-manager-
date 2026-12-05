@@ -67,15 +67,14 @@ pub enum OutputEvent {
 /// The human message part of a console line.
 pub fn message_of(line: &str) -> &str {
     let l = line.trim_end_matches(['\r', '\n']);
-    if l.starts_with("LOG")
+    if (l.starts_with("LOG")
         || l.starts_with("WARN")
         || l.starts_with("ERROR")
         || l.starts_with("DEBUG")
-        || l.starts_with("TRACE")
+        || l.starts_with("TRACE"))
+        && let Some(i) = l.find("> ")
     {
-        if let Some(i) = l.find("> ") {
-            return &l[i + 2..];
-        }
+        return &l[i + 2..];
     }
     l
 }
@@ -94,10 +93,7 @@ fn quoted_after<'a>(s: &'a str, key: &str) -> Option<&'a str> {
 
 fn item_id(msg: &str) -> Option<u64> {
     if let Some(i) = msg.find("ID=") {
-        let d: String = msg[i + 3..]
-            .chars()
-            .take_while(char::is_ascii_digit)
-            .collect();
+        let d: String = msg[i + 3..].chars().take_while(char::is_ascii_digit).collect();
         return d.parse().ok();
     }
     let rest = msg.strip_prefix("Workshop: ")?;
@@ -129,14 +125,10 @@ pub fn parse_line(line: &str) -> Option<OutputEvent> {
     }
     if let Some(u) = quoted_after(msg, "username=\"") {
         if msg.contains("is joining") || msg.contains("fully-connected") {
-            return Some(OutputEvent::PlayerJoined {
-                username: u.to_string(),
-            });
+            return Some(OutputEvent::PlayerJoined { username: u.to_string() });
         }
         if msg.contains("disconnect") {
-            return Some(OutputEvent::PlayerLeft {
-                username: u.to_string(),
-            });
+            return Some(OutputEvent::PlayerLeft { username: u.to_string() });
         }
     }
     if msg.starts_with("Workshop:") {
@@ -168,11 +160,7 @@ pub fn parse_line(line: &str) -> Option<OutputEvent> {
         });
     }
     if let Some(rest) = msg.strip_prefix("RCON: listening on port ") {
-        return rest
-            .trim()
-            .parse()
-            .ok()
-            .map(|port| OutputEvent::RconListening { port });
+        return rest.trim().parse().ok().map(|port| OutputEvent::RconListening { port });
     }
     if msg.contains("Enter new administrator password") {
         return Some(OutputEvent::AdminPasswordPrompt);
@@ -196,9 +184,7 @@ pub fn parse_line(line: &str) -> Option<OutputEvent> {
 /// ```
 pub fn parse_players(output: &str) -> Option<Vec<String>> {
     let mut lines = output.lines().map(|l| message_of(l).trim());
-    let header = lines
-        .by_ref()
-        .find(|l| l.starts_with("Players connected"))?;
+    let header = lines.by_ref().find(|l| l.starts_with("Players connected"))?;
     let count: usize = header
         .split(['(', ')'])
         .nth(1)
@@ -237,14 +223,8 @@ mod tests {
                 version: "42.22.2".into()
             })
         );
-        assert_eq!(
-            ev[1],
-            Some(OutputEvent::WorkshopItemReady { item: 3619862853 })
-        );
-        assert_eq!(
-            ev[2],
-            Some(OutputEvent::WorkshopItemInstalled { item: 3619862853 })
-        );
+        assert_eq!(ev[1], Some(OutputEvent::WorkshopItemReady { item: 3619862853 }));
+        assert_eq!(ev[2], Some(OutputEvent::WorkshopItemInstalled { item: 3619862853 }));
         assert_eq!(
             ev[3],
             Some(OutputEvent::PlayerJoined {
@@ -264,12 +244,8 @@ mod tests {
             Some(OutputEvent::Ready)
         );
         assert_eq!(
-            parse_line(
-                "LOG  : Network     , 1> [disconnect] ConnectionManager: id=1 username=\"bob\""
-            ),
-            Some(OutputEvent::PlayerLeft {
-                username: "bob".into()
-            })
+            parse_line("LOG  : Network     , 1> [disconnect] ConnectionManager: id=1 username=\"bob\""),
+            Some(OutputEvent::PlayerLeft { username: "bob".into() })
         );
         assert!(matches!(
             parse_line("java.net.BindException: Address already in use"),
@@ -289,10 +265,7 @@ mod tests {
     fn players() {
         let out = "Players connected (2): \n-alice\n-bob\n";
         assert_eq!(parse_players(out).unwrap(), vec!["alice", "bob"]);
-        assert_eq!(
-            parse_players("Players connected (0): \n").unwrap(),
-            Vec::<String>::new()
-        );
+        assert_eq!(parse_players("Players connected (0): \n").unwrap(), Vec::<String>::new());
         assert!(parse_players("Unknown command").is_none());
     }
 }

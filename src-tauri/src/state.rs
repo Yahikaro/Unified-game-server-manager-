@@ -18,8 +18,8 @@ pub struct AppState {
 }
 
 pub fn build_registry() -> Registry {
-    #[allow(unused_mut)]
     let mut r = Registry::new();
+    r.register(Arc::new(game_project_zomboid::ProjectZomboid::new()));
     #[cfg(feature = "test-game")]
     r.register(Arc::new(ugsm_core::adapter::test_game::TestGame::new()));
     r

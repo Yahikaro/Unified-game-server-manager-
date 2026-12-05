@@ -146,17 +146,10 @@ impl SandboxDocument {
                 continue;
             }
             if code.ends_with('{') {
-                let name = code
-                    .trim_end_matches('{')
-                    .trim()
-                    .trim_end_matches('=')
-                    .trim();
+                let name = code.trim_end_matches('{').trim().trim_end_matches('=').trim();
                 if !opened_root {
                     if name != "SandboxVars" {
-                        return Err(crate::Error::parse(
-                            "SandboxVars.lua",
-                            "expected `SandboxVars = {`",
-                        ));
+                        return Err(crate::Error::parse("SandboxVars.lua", "expected `SandboxVars = {`"));
                     }
                     opened_root = true;
                     stack.push(String::new());
@@ -177,11 +170,7 @@ impl SandboxDocument {
                     format!("unsupported value at line {}", i + 1),
                 ));
             };
-            let mut path: Vec<&str> = stack
-                .iter()
-                .map(String::as_str)
-                .filter(|s| !s.is_empty())
-                .collect();
+            let mut path: Vec<&str> = stack.iter().map(String::as_str).filter(|s| !s.is_empty()).collect();
             path.push(key);
             entries.push(Entry {
                 line: i,
@@ -191,10 +180,7 @@ impl SandboxDocument {
             });
         }
         if !opened_root {
-            return Err(crate::Error::parse(
-                "SandboxVars.lua",
-                "no SandboxVars table",
-            ));
+            return Err(crate::Error::parse("SandboxVars.lua", "no SandboxVars table"));
         }
         Ok(Self {
             text_lines,
@@ -205,10 +191,7 @@ impl SandboxDocument {
     }
 
     pub fn get(&self, path: &str) -> Option<&LuaValue> {
-        self.entries
-            .iter()
-            .find(|e| e.path == path)
-            .map(|e| &e.value)
+        self.entries.iter().find(|e| e.path == path).map(|e| &e.value)
     }
 
     pub fn paths(&self) -> impl Iterator<Item = &str> {
@@ -217,10 +200,7 @@ impl SandboxDocument {
 
     /// Plan changes; only existing keys can be changed (the game owns the schema, mods add theirs).
     /// Type must match the existing value's type.
-    pub fn plan_set(
-        &self,
-        updates: &[(&str, LuaValue)],
-    ) -> crate::Result<(Vec<SandboxChange>, String)> {
+    pub fn plan_set(&self, updates: &[(&str, LuaValue)]) -> crate::Result<(Vec<SandboxChange>, String)> {
         let mut lines = self.text_lines.clone();
         let mut changes = Vec::new();
         for (path, new) in updates {
@@ -284,11 +264,7 @@ mod tests {
             ])
             .unwrap();
         assert_eq!(ch.len(), 2);
-        assert_eq!(
-            out,
-            S.replace("Speed = 2,", "Speed = 1,")
-                .replace("Neg = -1,", "Neg = -3,")
-        );
+        assert_eq!(out, S.replace("Speed = 2,", "Speed = 1,").replace("Neg = -1,", "Neg = -3,"));
         assert!(d.plan_set(&[("Zombies", LuaValue::Bool(true))]).is_err());
         assert!(d.plan_set(&[("Nope", LuaValue::Bool(true))]).is_err());
     }

@@ -5,15 +5,11 @@
 //! repository; run locally with e.g.
 //! `PZ_REAL_DATA=/copy/of/Zomboid PZ_REAL_SERVER=servertest1 cargo test --test real_install -- --nocapture`
 
-use game_project_zomboid::{
-    ini::IniDocument, launch, mods, paths, sandbox::SandboxDocument, vdf, version::PzVersion,
-};
+use game_project_zomboid::{ini::IniDocument, launch, mods, paths, sandbox::SandboxDocument, vdf, version::PzVersion};
 use std::path::PathBuf;
 
 fn env_path(k: &str) -> Option<PathBuf> {
-    std::env::var_os(k)
-        .map(PathBuf::from)
-        .filter(|p| p.exists())
+    std::env::var_os(k).map(PathBuf::from).filter(|p| p.exists())
 }
 
 #[test]
@@ -46,11 +42,7 @@ fn real_data_folder() {
         "re-writing the same mod set must be a no-op: {:?}",
         plan.changes
     );
-    eprintln!(
-        "ini keys: {}, duplicates: {:?}",
-        ini.keys().count(),
-        ini.duplicate_keys()
-    );
+    eprintln!("ini keys: {}, duplicates: {:?}", ini.keys().count(), ini.duplicate_keys());
     for (k, v) in ini.entries() {
         if let Err(e) = game_project_zomboid::schema::validate(&k, &v) {
             eprintln!("schema mismatch: {k}={v} ({e})");
@@ -82,9 +74,7 @@ fn real_install_folder() {
         assert!(!items.is_empty());
         eprintln!("acf items: {}", items.len());
     }
-    let version = std::env::var("PZ_REAL_VERSION")
-        .ok()
-        .and_then(|v| PzVersion::parse(&v));
+    let version = std::env::var("PZ_REAL_VERSION").ok().and_then(|v| PzVersion::parse(&v));
     let cat = mods::ModCatalog::scan(&install.workshop_content(), &[], version);
     eprintln!("mods on disk: {}, broken: {:?}", cat.mods.len(), cat.broken);
     for m in &cat.mods {

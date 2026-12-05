@@ -107,11 +107,7 @@ impl IniDocument {
         for k in self.keys() {
             *seen.entry(k).or_default() += 1;
         }
-        let mut d: Vec<String> = seen
-            .into_iter()
-            .filter(|(_, n)| *n > 1)
-            .map(|(k, _)| k.to_string())
-            .collect();
+        let mut d: Vec<String> = seen.into_iter().filter(|(_, n)| *n > 1).map(|(k, _)| k.to_string()).collect();
         d.sort();
         d
     }
@@ -149,12 +145,12 @@ impl IniDocument {
     fn set_in_place(&mut self, key: &str, new: &str) {
         let mut found = false;
         for l in self.lines.iter_mut().rev() {
-            if let Line::KeyValue { key: k, value } = l {
-                if k == key {
-                    *value = new.to_string();
-                    found = true;
-                    break;
-                }
+            if let Line::KeyValue { key: k, value } = l
+                && k == key
+            {
+                *value = new.to_string();
+                found = true;
+                break;
             }
         }
         if !found {
@@ -237,11 +233,7 @@ mod tests {
         assert_eq!(d.get("Mods"), Some("A;B"));
         assert_eq!(d.get("pvp"), None, "keys are case-sensitive");
         let plan = d
-            .plan_set(&[
-                ("PVP", "true"),
-                ("PublicName", "My PZ Server"),
-                ("NewKey", "x=y"),
-            ])
+            .plan_set(&[("PVP", "true"), ("PublicName", "My PZ Server"), ("NewKey", "x=y")])
             .unwrap();
         assert_eq!(plan.changes.len(), 2);
         assert_eq!(plan.changes[0].old.as_deref(), Some("false"));

@@ -17,11 +17,7 @@ pub struct ServerName(String);
 impl ServerName {
     /// PZ uses the name directly in file names, so only conservative characters are allowed.
     pub fn new(name: &str) -> crate::Result<Self> {
-        let ok = !name.is_empty()
-            && name.len() <= 64
-            && name
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        let ok = !name.is_empty() && name.len() <= 64 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
         if ok {
             Ok(Self(name.to_string()))
         } else {
@@ -100,42 +96,30 @@ pub struct DataLayout {
 
 impl DataLayout {
     pub fn new(root: impl Into<PathBuf>, name: ServerName) -> Self {
-        Self {
-            root: root.into(),
-            name,
-        }
+        Self { root: root.into(), name }
     }
     fn server_dir(&self) -> PathBuf {
         self.root.join("Server")
     }
     pub fn ini(&self) -> PathBuf {
-        self.server_dir()
-            .join(format!("{}.ini", self.name.as_str()))
+        self.server_dir().join(format!("{}.ini", self.name.as_str()))
     }
     pub fn sandbox_vars(&self) -> PathBuf {
-        self.server_dir()
-            .join(format!("{}_SandboxVars.lua", self.name.as_str()))
+        self.server_dir().join(format!("{}_SandboxVars.lua", self.name.as_str()))
     }
     pub fn spawn_regions(&self) -> PathBuf {
-        self.server_dir()
-            .join(format!("{}_spawnregions.lua", self.name.as_str()))
+        self.server_dir().join(format!("{}_spawnregions.lua", self.name.as_str()))
     }
     pub fn spawn_points(&self) -> PathBuf {
-        self.server_dir()
-            .join(format!("{}_spawnpoints.lua", self.name.as_str()))
+        self.server_dir().join(format!("{}_spawnpoints.lua", self.name.as_str()))
     }
     /// World save.
     pub fn save_dir(&self) -> PathBuf {
-        self.root
-            .join("Saves")
-            .join("Multiplayer")
-            .join(self.name.as_str())
+        self.root.join("Saves").join("Multiplayer").join(self.name.as_str())
     }
     /// Accounts, whitelist, bans (SQLite).
     pub fn user_db(&self) -> PathBuf {
-        self.root
-            .join("db")
-            .join(format!("{}.db", self.name.as_str()))
+        self.root.join("db").join(format!("{}.db", self.name.as_str()))
     }
     pub fn version_file(&self) -> PathBuf {
         self.root.join("version.txt")
@@ -186,9 +170,7 @@ mod tests {
         assert!(d.save_dir().ends_with("Saves/Multiplayer/s1"));
         assert!(d.user_db().ends_with("db/s1.db"));
         let i = InstallLayout::new("/pz");
-        assert!(i
-            .workshop_content()
-            .ends_with("steamapps/workshop/content/108600"));
+        assert!(i.workshop_content().ends_with("steamapps/workshop/content/108600"));
         assert!(has_non_ascii(Path::new("C:/Users/Марк/Zomboid")));
         assert!(!has_non_ascii(Path::new("C:/Users/Player/Zomboid")));
     }

@@ -36,21 +36,17 @@ pub fn encode(p: &Packet) -> Vec<u8> {
 
 pub fn read_packet(r: &mut impl Read) -> crate::Result<Packet> {
     let mut b4 = [0u8; 4];
-    r.read_exact(&mut b4)
-        .map_err(|e| crate::Error::Rcon(format!("read: {e}")))?;
+    r.read_exact(&mut b4).map_err(|e| crate::Error::Rcon(format!("read: {e}")))?;
     let size = i32::from_le_bytes(b4);
     if !(10..=(MAX_BODY as i32 + 10)).contains(&size) {
         return Err(crate::Error::Rcon(format!("bad packet size {size}")));
     }
     let mut buf = vec![0u8; size as usize];
-    r.read_exact(&mut buf)
-        .map_err(|e| crate::Error::Rcon(format!("read: {e}")))?;
+    r.read_exact(&mut buf).map_err(|e| crate::Error::Rcon(format!("read: {e}")))?;
     let id = i32::from_le_bytes(buf[0..4].try_into().unwrap());
     let kind = i32::from_le_bytes(buf[4..8].try_into().unwrap());
     let body_bytes = &buf[8..buf.len().saturating_sub(2)];
-    let body = String::from_utf8_lossy(body_bytes)
-        .trim_end_matches('\0')
-        .to_string();
+    let body = String::from_utf8_lossy(body_bytes).trim_end_matches('\0').to_string();
     Ok(Packet { id, kind, body })
 }
 
@@ -62,12 +58,10 @@ pub struct RconClient {
 impl RconClient {
     pub fn connect(addr: SocketAddr, password: &str, timeout: Duration) -> crate::Result<Self> {
         if password.is_empty() {
-            return Err(crate::Error::Rcon(
-                "RCON is disabled: RCONPassword is empty".into(),
-            ));
+            return Err(crate::Error::Rcon("RCON is disabled: RCONPassword is empty".into()));
         }
-        let stream = TcpStream::connect_timeout(&addr, timeout)
-            .map_err(|e| crate::Error::Rcon(format!("connect {addr}: {e}")))?;
+        let stream =
+            TcpStream::connect_timeout(&addr, timeout).map_err(|e| crate::Error::Rcon(format!("connect {addr}: {e}")))?;
         stream.set_read_timeout(Some(timeout)).ok();
         stream.set_write_timeout(Some(timeout)).ok();
         let mut c = Self { stream, next_id: 1 };
@@ -77,9 +71,7 @@ impl RconClient {
             let p = read_packet(&mut c.stream)?;
             if p.kind == SERVERDATA_AUTH_RESPONSE {
                 if p.id == -1 {
-                    return Err(crate::Error::Rcon(
-                        "authentication failed (wrong RCONPassword)".into(),
-                    ));
+                    return Err(crate::Error::Rcon("authentication failed (wrong RCONPassword)".into()));
                 }
                 if p.id == id {
                     return Ok(c);
@@ -183,9 +175,7 @@ mod tests {
     #[test]
     fn wrong_password() {
         let addr = fake_server("pw");
-        let e = RconClient::connect(addr, "nope", Duration::from_secs(5))
-            .err()
-            .unwrap();
+        let e = RconClient::connect(addr, "nope", Duration::from_secs(5)).err().unwrap();
         assert!(e.to_string().contains("authentication failed"));
         assert!(RconClient::connect(addr, "", Duration::from_secs(1)).is_err());
     }

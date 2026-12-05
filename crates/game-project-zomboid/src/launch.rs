@@ -145,12 +145,7 @@ pub fn template_from_json(text: &str) -> Option<JvmTemplate> {
     }
     let sep = if cfg!(windows) { ";" } else { ":" };
     Some(JvmTemplate {
-        jvm_args: dedup_keep_first(
-            j.vm_args
-                .into_iter()
-                .filter(|a| !is_memory_flag(a))
-                .collect(),
-        ),
+        jvm_args: dedup_keep_first(j.vm_args.into_iter().filter(|a| !is_memory_flag(a)).collect()),
         classpath: j.classpath.join(sep),
         main_class: main,
         source: TemplateSource::Json,
@@ -168,15 +163,15 @@ pub fn fallback_template() -> JvmTemplate {
 
 /// Load the template from an install directory (bat first, then json, then fallback).
 pub fn load_template(install: &InstallLayout) -> JvmTemplate {
-    if let Ok(t) = std::fs::read_to_string(install.start_bat()) {
-        if let Some(t) = template_from_bat(&t) {
-            return t;
-        }
+    if let Ok(t) = std::fs::read_to_string(install.start_bat())
+        && let Some(t) = template_from_bat(&t)
+    {
+        return t;
     }
-    if let Ok(t) = std::fs::read_to_string(install.root.join("ProjectZomboid64.json")) {
-        if let Some(t) = template_from_json(&t) {
-            return t;
-        }
+    if let Ok(t) = std::fs::read_to_string(install.root.join("ProjectZomboid64.json"))
+        && let Some(t) = template_from_json(&t)
+    {
+        return t;
     }
     fallback_template()
 }
@@ -252,13 +247,13 @@ pub fn build_launch_spec(
             msg: "at least 1024 MB".into(),
         });
     }
-    if let Some(xms) = opts.initial_memory_mb {
-        if xms > opts.memory_mb {
-            return Err(crate::Error::InvalidValue {
-                key: "initial_memory_mb".into(),
-                msg: "-Xms must not exceed -Xmx".into(),
-            });
-        }
+    if let Some(xms) = opts.initial_memory_mb
+        && xms > opts.memory_mb
+    {
+        return Err(crate::Error::InvalidValue {
+            key: "initial_memory_mb".into(),
+            msg: "-Xms must not exceed -Xmx".into(),
+        });
     }
     if let Some(bad) = opts.extra_jvm_args.iter().find(|a| is_memory_flag(a)) {
         return Err(crate::Error::InvalidValue {
@@ -267,10 +262,7 @@ pub fn build_launch_spec(
         });
     }
     for a in &opts.extra_game_args {
-        if a.starts_with("-servername")
-            || a.starts_with("-cachedir")
-            || a.starts_with("-adminpassword")
-        {
+        if a.starts_with("-servername") || a.starts_with("-cachedir") || a.starts_with("-adminpassword") {
             return Err(crate::Error::InvalidValue {
                 key: "extra_game_args".into(),
                 msg: format!("{a} is managed by UGSM"),
@@ -312,10 +304,7 @@ pub fn build_launch_spec(
         program: install.java_exe(),
         args,
         cwd: install.root.clone(),
-        env: vec![
-            ("_JAVA_OPTIONS".into(), None),
-            ("JAVA_TOOL_OPTIONS".into(), None),
-        ],
+        env: vec![("_JAVA_OPTIONS".into(), None), ("JAVA_TOOL_OPTIONS".into(), None)],
         secret_arg_indices: secret,
     })
 }
@@ -349,13 +338,7 @@ pub const PLAYERS_COMMAND: &str = "players";
 pub fn servermsg(text: &str) -> String {
     let clean: String = text
         .chars()
-        .map(|c| {
-            if c == '"' || c == '\n' || c == '\r' {
-                '\''
-            } else {
-                c
-            }
-        })
+        .map(|c| if c == '"' || c == '\n' || c == '\r' { '\'' } else { c })
         .collect();
     format!("servermsg \"{clean}\"")
 }
@@ -375,11 +358,7 @@ mod tests {
         assert_eq!(t.main_class, MAIN_CLASS);
         assert!(!t.jvm_args.iter().any(|a| a.starts_with("-Xmx")));
         assert_eq!(t.jvm_args.iter().filter(|a| *a == "-XX:+UseZGC").count(), 1);
-        assert_eq!(
-            t.jvm_args,
-            fallback_template().jvm_args,
-            "fallback mirrors 42.22 bat"
-        );
+        assert_eq!(t.jvm_args, fallback_template().jvm_args, "fallback mirrors 42.22 bat");
     }
 
     #[test]
@@ -387,8 +366,7 @@ mod tests {
         let server = r#"{"mainClass":"zombie/network/GameServer","classpath":["java/.","java/projectzomboid.jar"],"vmArgs":["-Xmx8g","-Dzomboid.steam=1"]}"#;
         let t = template_from_json(server).unwrap();
         assert_eq!(t.jvm_args, vec!["-Dzomboid.steam=1"]);
-        let client =
-            r#"{"mainClass":"zombie/gameStates/MainScreenState","classpath":["."],"vmArgs":[]}"#;
+        let client = r#"{"mainClass":"zombie/gameStates/MainScreenState","classpath":["."],"vmArgs":[]}"#;
         assert!(template_from_json(client).is_none());
     }
 
@@ -434,9 +412,6 @@ mod tests {
 
     #[test]
     fn servermsg_escapes() {
-        assert_eq!(
-            servermsg("Restart in \"5\" min"),
-            "servermsg \"Restart in '5' min\""
-        );
+        assert_eq!(servermsg("Restart in \"5\" min"), "servermsg \"Restart in '5' min\"");
     }
 }

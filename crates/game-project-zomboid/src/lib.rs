@@ -7,12 +7,14 @@
 //! process hosting belongs to the core (`ugsm-host`), which consumes the specs
 //! produced here.
 //!
-//! Every type that the core will eventually map onto its `GameAdapter` traits is
-//! declared here as a local type, so the crate compiles and is tested on its own.
+//! [`core_adapter::ProjectZomboid`] implements `ugsm_core::adapter::GameAdapter` on top of
+//! these modules. Capabilities the core has no traits for yet (RCON, players, mods,
+//! diagnostics, versions) are exposed as plain modules until those traits land.
 //! See `docs/adapters/project-zomboid.md` for the full specification and the list
 //! of capabilities that are intentionally NOT implemented.
 
 pub mod backup;
+pub mod core_adapter;
 pub mod descriptor;
 pub mod diagnostics;
 pub mod error;
@@ -29,6 +31,7 @@ pub mod steamcmd;
 pub mod vdf;
 pub mod version;
 
+pub use core_adapter::ProjectZomboid;
 pub use error::{Error, Result};
 
 /// Steam app id of the Project Zomboid **dedicated server** (installed via SteamCMD, anonymous login).

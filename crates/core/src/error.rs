@@ -26,6 +26,14 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    /// Error reported by a game adapter. `code` is a stable, game-scoped key
+    /// (e.g. `project-zomboid.parse`) used for localization.
+    #[error("{game}: {message}")]
+    Adapter {
+        game: &'static str,
+        code: &'static str,
+        message: String,
+    },
 }
 
 impl Error {
@@ -39,10 +47,11 @@ impl Error {
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            Error::Adapter { code, .. } => code,
         }
     }
 
-    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+    pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         Error::Io {
             path: path.into(),
             source,

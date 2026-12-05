@@ -45,14 +45,7 @@ pub struct Field {
     pub live_reload: bool,
 }
 
-const fn f(
-    key: &'static str,
-    kind: FieldKind,
-    level: Level,
-    l10n: &'static str,
-    default: &'static str,
-    live: bool,
-) -> Field {
+const fn f(key: &'static str, kind: FieldKind, level: Level, l10n: &'static str, default: &'static str, live: bool) -> Field {
     Field {
         key,
         kind,
@@ -97,24 +90,10 @@ pub fn fields() -> Vec<Field> {
             "32",
             true,
         ),
-        f(
-            "DefaultPort",
-            Port,
-            Basic,
-            "pz.config.default_port",
-            "16261",
-            false,
-        ),
+        f("DefaultPort", Port, Basic, "pz.config.default_port", "16261", false),
         f("UDPPort", Port, Basic, "pz.config.udp_port", "16262", false),
         f("PVP", Bool, Basic, "pz.config.pvp", "true", true),
-        f(
-            "PauseEmpty",
-            Bool,
-            Basic,
-            "pz.config.pause_empty",
-            "true",
-            true,
-        ),
+        f("PauseEmpty", Bool, Basic, "pz.config.pause_empty", "true", true),
         f("Open", Bool, Basic, "pz.config.open", "true", true),
         f(
             "ServerWelcomeMessage",
@@ -143,55 +122,13 @@ pub fn fields() -> Vec<Field> {
             "true",
             true,
         ),
-        f(
-            "PlayerSafehouse",
-            Bool,
-            Basic,
-            "pz.config.player_safehouse",
-            "false",
-            true,
-        ),
-        f(
-            "SleepAllowed",
-            Bool,
-            Basic,
-            "pz.config.sleep_allowed",
-            "false",
-            true,
-        ),
-        f(
-            "RCONPort",
-            Port,
-            Advanced,
-            "pz.config.rcon_port",
-            "27015",
-            false,
-        ),
-        f(
-            "RCONPassword",
-            Secret,
-            Advanced,
-            "pz.config.rcon_password",
-            "",
-            false,
-        ),
-        f(
-            "SteamVAC",
-            Bool,
-            Advanced,
-            "pz.config.steam_vac",
-            "true",
-            false,
-        ),
+        f("PlayerSafehouse", Bool, Basic, "pz.config.player_safehouse", "false", true),
+        f("SleepAllowed", Bool, Basic, "pz.config.sleep_allowed", "false", true),
+        f("RCONPort", Port, Advanced, "pz.config.rcon_port", "27015", false),
+        f("RCONPassword", Secret, Advanced, "pz.config.rcon_password", "", false),
+        f("SteamVAC", Bool, Advanced, "pz.config.steam_vac", "true", false),
         f("UPnP", Bool, Advanced, "pz.config.upnp", "true", false),
-        f(
-            "DoLuaChecksum",
-            Bool,
-            Advanced,
-            "pz.config.lua_checksum",
-            "true",
-            false,
-        ),
+        f("DoLuaChecksum", Bool, Advanced, "pz.config.lua_checksum", "true", false),
         f(
             "PingLimit",
             Int {
@@ -222,22 +159,8 @@ pub fn fields() -> Vec<Field> {
             "0",
             true,
         ),
-        f(
-            "VoiceEnable",
-            Bool,
-            Advanced,
-            "pz.config.voice",
-            "true",
-            false,
-        ),
-        f(
-            "BackupsOnStart",
-            Bool,
-            Advanced,
-            "pz.config.backups_on_start",
-            "true",
-            false,
-        ),
+        f("VoiceEnable", Bool, Advanced, "pz.config.voice", "true", false),
+        f("BackupsOnStart", Bool, Advanced, "pz.config.backups_on_start", "true", false),
         f(
             "BackupsCount",
             Int { min: 1, max: 300 },
@@ -264,10 +187,7 @@ pub fn fields() -> Vec<Field> {
         ),
         f(
             "SpeedLimit",
-            Float {
-                min: 10.0,
-                max: 150.0,
-            },
+            Float { min: 10.0, max: 150.0 },
             Advanced,
             "pz.config.speed_limit",
             "70.0",
@@ -330,10 +250,7 @@ pub struct Ports {
 
 pub fn ports(ini: &crate::ini::IniDocument) -> Ports {
     let p = |k: &str, d: u16| ini.get(k).and_then(|v| v.trim().parse().ok()).unwrap_or(d);
-    let rcon_on = ini
-        .get("RCONPassword")
-        .map(|v| !v.trim().is_empty())
-        .unwrap_or(false);
+    let rcon_on = ini.get("RCONPassword").map(|v| !v.trim().is_empty()).unwrap_or(false);
     Ports {
         game: p("DefaultPort", 16261),
         udp: p("UDPPort", 16262),
@@ -363,17 +280,12 @@ mod tests {
         k.sort();
         k.dedup();
         assert_eq!(k.len(), f.len());
-        assert!(
-            f.iter().all(|x| validate(x.key, x.default).is_ok()),
-            "defaults must validate"
-        );
+        assert!(f.iter().all(|x| validate(x.key, x.default).is_ok()), "defaults must validate");
     }
 
     #[test]
     fn port_detection() {
-        let ini = crate::ini::IniDocument::parse(
-            "DefaultPort=16271\nUDPPort=16272\nRCONPort=27015\nRCONPassword=\n",
-        );
+        let ini = crate::ini::IniDocument::parse("DefaultPort=16271\nUDPPort=16272\nRCONPort=27015\nRCONPassword=\n");
         assert_eq!(
             ports(&ini),
             Ports {

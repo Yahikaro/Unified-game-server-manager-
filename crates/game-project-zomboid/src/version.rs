@@ -16,11 +16,7 @@ pub struct PzVersion {
 
 impl PzVersion {
     pub const fn new(major: u32, minor: u32, patch: u32) -> Self {
-        Self {
-            major,
-            minor,
-            patch,
-        }
+        Self { major, minor, patch }
     }
 
     /// Parse `42`, `42.13`, `42.22.2`, also tolerates a trailing revision (`42.22.2 3d39148846`).
@@ -36,11 +32,7 @@ impl PzVersion {
             Some(p) => p.trim().parse().ok()?,
             None => 0,
         };
-        Some(Self {
-            major,
-            minor,
-            patch,
-        })
+        Some(Self { major, minor, patch })
     }
 
     /// Parse the content of `version.txt` or a `version=...` log line.
@@ -120,10 +112,7 @@ mod tests {
         let v = PzVersion::from_version_file("42.22.2 3d39148846 agents=2\r\n").unwrap();
         assert_eq!(v, PzVersion::new(42, 22, 2));
         assert!(v.is_b42_or_later());
-        assert_eq!(
-            PzVersion::parse("41.78.16").unwrap(),
-            PzVersion::new(41, 78, 16)
-        );
+        assert_eq!(PzVersion::parse("41.78.16").unwrap(), PzVersion::new(41, 78, 16));
         assert_eq!(PzVersion::parse("42").unwrap(), PzVersion::new(42, 0, 0));
         assert_eq!(
             PzVersion::from_version_file("version=42.13.1 abc"),
@@ -134,22 +123,10 @@ mod tests {
 
     #[test]
     fn style_per_version() {
-        assert_eq!(
-            ModListStyle::for_version(PzVersion::new(41, 78, 16)),
-            ModListStyle::Plain
-        );
-        assert_eq!(
-            ModListStyle::for_version(PzVersion::new(42, 13, 1)),
-            ModListStyle::Backslash
-        );
-        assert_eq!(
-            ModListStyle::for_version(PzVersion::new(42, 22, 2)),
-            ModListStyle::Plain
-        );
-        assert_eq!(
-            ModListStyle::detect("\\A;\\B"),
-            Some(ModListStyle::Backslash)
-        );
+        assert_eq!(ModListStyle::for_version(PzVersion::new(41, 78, 16)), ModListStyle::Plain);
+        assert_eq!(ModListStyle::for_version(PzVersion::new(42, 13, 1)), ModListStyle::Backslash);
+        assert_eq!(ModListStyle::for_version(PzVersion::new(42, 22, 2)), ModListStyle::Plain);
+        assert_eq!(ModListStyle::detect("\\A;\\B"), Some(ModListStyle::Backslash));
         assert_eq!(ModListStyle::detect("A;B"), Some(ModListStyle::Plain));
         assert_eq!(ModListStyle::detect(""), None);
     }

@@ -1,6 +1,6 @@
 # Адаптер Project Zomboid
 
-Статус: **логика адаптера готова и покрыта тестами** (крейт `crates/game-project-zomboid`), обёртка под трейты `GameAdapter` из `ugsm-core` — следующий шаг после мержа Фазы 2 (см. «Подключение к ядру»).
+Статус: **адаптер подключён к ядру** (крейт `crates/game-project-zomboid`, `ProjectZomboid: GameAdapter`, регистрируется в `src-tauri/src/state.rs`). Возможности, для которых в ядре ещё нет трейтов (RCON, игроки, моды, диагностика, версии), реализованы в крейте и ждут трейтов Фазы 3–4.
 
 Проверено на реальной установке Build **42.22.2** (Windows, ~250 Workshop-предметов, ~330 модов, ZombieBuddy): чтение/запись конфигов без потерь, парсинг `ProjectZomboidServer.bat`, `appworkshop_108600.acf`, `mod.info` формата B42. Все проверки на реальных файлах — **только чтение копий**, файлы пользователя в репозиторий не попадают (тест `tests/real_install.rs` запускается локально через переменные окружения).
 
@@ -128,7 +128,9 @@
 
 ## Подключение к ядру
 
-Крейт не зависит от `ugsm-core`; обёртка `impl GameAdapter for ProjectZomboid` маппит типы:
+`core_adapter.rs` реализует `GameAdapter`. Раскладка экземпляра: `<корень>/server` (SteamCMD), `<корень>/data` (`-cachedir`). Настройки адаптера в манифесте: `instance.extra.project_zomboid = { server_name, branch, admin_password }`, память — `config.basic.memory_mb`. В Advanced `extra_args` аргументы на `-X`/`-D`/`--` идут в JVM, остальные — в игру. Ошибки адаптера пробрасываются как `ugsm_core::Error::Adapter { code: "project-zomboid.*" }`.
+
+Соответствие типов:
 
 | Ядро | Адаптер |
 |---|---|
