@@ -3,6 +3,7 @@
 
 mod commands;
 mod i18n;
+mod maintenance;
 mod state;
 mod tray;
 
@@ -105,9 +106,23 @@ pub fn run() {
             commands::open_folder,
             commands::quit_app,
             commands::hide_to_tray,
+            maintenance::list_servers,
+            maintenance::list_backups,
+            maintenance::create_backup,
+            maintenance::verify_backup,
+            maintenance::restore_backup,
+            maintenance::undo_restore,
+            maintenance::finalize_restore,
+            maintenance::set_backup_schedule,
+            maintenance::open_backup_folder,
+            maintenance::run_diagnostics,
+            maintenance::apply_fix,
+            maintenance::undo_fix,
+            maintenance::list_fixes,
         ])
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
+            maintenance::start_background(app.handle());
             if !start_minimized {
                 show_main_window(app.handle());
             }

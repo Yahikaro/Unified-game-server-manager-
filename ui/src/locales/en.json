@@ -159,7 +159,8 @@
     "fix_failed_rolled_back": "The fix failed. Changes were rolled back.",
     "fix_stale": "The file changed after the check. Run the checks again.",
     "fix_undo_missing": "There are no saved copies for this fix, so it can't be undone.",
-    "server_not_found": "Server not found. It may have been deleted."
+    "server_not_found": "Server not found. It may have been deleted.",
+    "restore_rollback_failed": "Couldn't put the previous files back after a failed restore. They are kept in .ugsm/restore-undo inside the server folder, nothing was deleted. {message}"
   },
   "common": {
     "close": "Close",
