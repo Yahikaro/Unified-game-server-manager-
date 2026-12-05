@@ -45,7 +45,7 @@
     <ul>
       {#each recs as r (r.field)}
         {@const change = JSON.stringify(r.current) !== JSON.stringify(r.suggested)}
-        <li>
+        <li class:warning={!change}>
           <div class="what">
             <span class="field">{label(r)}</span>
             {#if change}
@@ -124,6 +124,12 @@
     content: "→ ";
     color: var(--c-text-3);
     font-weight: 400;
+  }
+
+  .warning .field::before {
+    content: "! ";
+    color: var(--c-transition);
+    font-weight: 700;
   }
 
   .why {

@@ -305,7 +305,7 @@
         "spectator": "Spectator"
       },
       "pvp": "Player vs player",
-      "online_mode": "Verify player accounts",
+      "online_mode": "Licensed accounts only (online-mode)",
       "white_list": "Only allow whitelisted players",
       "view_distance": "View distance (chunks)",
       "simulation_distance": "Simulation distance (chunks)",
@@ -314,7 +314,9 @@
       "spawn_protection": "Spawn protection (blocks)",
       "enable_rcon": "Enable RCON",
       "rcon_port": "RCON port",
-      "rcon_password": "RCON password"
+      "rcon_password": "RCON password",
+      "online_mode_hint": "Turn off if friends join from unofficial (cracked) launchers. The server then doesn't verify accounts: anyone can join under any name, and skins are missing by default. Switching it on an existing world changes player UUIDs, so inventories and progress are lost.",
+      "white_list_hint": "With account verification off, the whitelist doesn't protect: a name can simply be typed in."
     }
   },
   "console": {
@@ -332,6 +334,9 @@
     "memory_too_little_mods": "With mods and {players} players the server usually needs more memory.",
     "memory_too_much": "This computer has {total} MB of memory. About {reserve} MB should stay free for Windows and other apps.",
     "memory_insufficient": "This computer has {total} MB of memory, and the server needs at least {min} MB on top of what Windows uses. It may run unstably.",
-    "distance_low_cpu": "The processor has {cores} cores. A shorter distance noticeably lowers server load."
+    "distance_low_cpu": "The processor has {cores} cores. A shorter distance noticeably lowers server load.",
+    "offline_paper": "Without account verification anyone can join under someone else's name, including an admin's. Install an auth plugin (AuthMe Reloaded or nLogin) so players log in with a password. SkinsRestorer brings skins back.",
+    "offline_fabric": "Without account verification anyone can join under someone else's name, including an admin's. Install a Fabric auth mod (for example EasyAuth) so players log in with a password.",
+    "offline_vanilla": "Without account verification anyone can join under someone else's name, including an admin's. Vanilla can't run auth plugins, so for a cracked server pick Paper and install AuthMe Reloaded or nLogin."
   }
 }

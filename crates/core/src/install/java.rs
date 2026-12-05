@@ -55,6 +55,15 @@ impl JavaRuntimes {
         find_java(&self.dir.join(major.to_string()))
     }
 
+    /// Newest installed major version, if any.
+    pub fn newest(&self) -> Option<u32> {
+        std::fs::read_dir(&self.dir)
+            .ok()?
+            .filter_map(|e| e.ok()?.file_name().to_str()?.parse::<u32>().ok())
+            .filter(|m| self.find(*m).is_some())
+            .max()
+    }
+
     pub async fn ensure(
         &self,
         major: u32,
