@@ -583,6 +583,26 @@ export async function devMods(cmd: string, a: Record<string, unknown>, empty: bo
       const s = server(a.serverId);
       return delay({ mods: clone(s.mods), issues: analyze(s, s.mods) });
     }
+    case "mods_search": {
+      const s = server(a.serverId);
+      if (!s.info.sources.includes("modrinth")) err("unsupported");
+      if (s.loader === null) err("mods_no_loader", "vanilla");
+      const q = String((a.query as { query?: string })?.query ?? "").trim().toLowerCase();
+      const hits = catalog
+        .filter((c) => s.info.sources.includes(c.source) && c.side !== "client")
+        .filter((c) => !q || c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q))
+        .map((c) => ({
+          ref: { source: c.source, project: c.project, version: null },
+          title: c.name,
+          description: "",
+          author: null,
+          downloads: null,
+          icon_url: null,
+          side: c.side,
+          installed: s.mods.some((m) => keyOf(m) === `${c.source}:${c.project}`),
+        }));
+      return delay({ hits, total: hits.length, offset: 0 }, 300);
+    }
     case "mods_plan":
       return delay(plan(server(a.serverId), a.changes as ModChange[]));
     case "mods_apply": {

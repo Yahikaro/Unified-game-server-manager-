@@ -203,7 +203,9 @@
       "tool_failed": "The installer failed: {message}",
       "io": "Couldn't write server files: {message}",
       "cancelled": "Install cancelled"
-    }
+    },
+    "mods_no_loader": "Mods don't run on a vanilla server. You need a Fabric server (mods) or a Paper server (plugins).",
+    "mods_rate_limited": "Modrinth asks to slow down: too many requests. Try again in a minute."
   },
   "common": {
     "close": "Close",
@@ -312,7 +314,8 @@
       "installed": "Installed",
       "load_order": "Load order",
       "collections": "Collections",
-      "history": "History"
+      "history": "History",
+      "browse": "Find"
     },
     "side": {
       "server": "Server",
@@ -482,7 +485,8 @@
         "rollback_failed": "The change failed, and putting the files back failed too. Restore them from the backup copy.",
         "reason": "Reason: {error}",
         "backup": "Backup copy: {path}"
-      }
+      },
+      "title_install": "Install {name}"
     },
     "level": {
       "info": "Note",
@@ -505,7 +509,29 @@
       "collection_game_version_differs": "The collection was made for game version {expected}, the server runs {actual}. Some mods may not work.",
       "collection_loader_differs": "The collection was made for {expected}, the server uses {actual}.",
       "unknown": "Problem “{code}”",
-      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it."
+      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it.",
+      "no_compatible_version": "{mod} has no version for {loader} {game_version}.",
+      "version_replaced": "{mod}: version {wanted} doesn't fit this server, {used} will be installed instead.",
+      "only_unstable": "{mod}: only a test version fits ({version}). It may be unstable.",
+      "file_exists": "{mod}: the file {file} is already on the server. Move it away or remove the old mod first.",
+      "dependency_added": "{mod} needs {dependency}, so it will be installed too.",
+      "dependency_unavailable": "{mod} needs {dependency}, but Modrinth has no version that fits."
+    },
+    "browse": {
+      "label": "Search for",
+      "search": "Search",
+      "searching": "Searching…",
+      "lede": "Only what fits this server’s game version and loader is shown. Client-only mods are hidden: they do nothing on a server.",
+      "empty": "Nothing found. Try another name.",
+      "start": "Type the name of a mod or plugin.",
+      "install": "Install",
+      "installed": "Installed",
+      "more": "Show more",
+      "shown": "{shown} of {total} shown",
+      "by": "by {author}",
+      "downloads": "{n} downloads",
+      "results": "Results",
+      "placeholder": "Mod or plugin name"
     }
   },
   "config": {

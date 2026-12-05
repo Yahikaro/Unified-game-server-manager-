@@ -240,6 +240,29 @@ export interface ModCollection {
   notes: string | null;
 }
 
+export interface ModSearch {
+  query: string;
+  offset: number;
+  limit: number;
+}
+
+export interface ModSearchHit {
+  ref: ModRef;
+  title: string;
+  description: string;
+  author: string | null;
+  downloads: number | null;
+  icon_url: string | null;
+  side: Side;
+  installed: boolean;
+}
+
+export interface ModSearchPage {
+  hits: ModSearchHit[];
+  total: number;
+  offset: number;
+}
+
 export interface CollectionApplyPlan {
   plan: ApplyPlan;
   target_issues: ModIssue[];

@@ -15,6 +15,7 @@
     edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
     undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
     plus: "M12 5v14M5 12h14",
+    search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2",
     trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
     layers: "M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4",
     file: "M7 3h7l5 5v13H7zM14 3v5h5",

@@ -20,6 +20,8 @@ import type {
   ModChange,
   ModCollection,
   ModKey,
+  ModSearch,
+  ModSearchPage,
   ModServer,
   Recommendation,
   ServerView,
@@ -75,6 +77,7 @@ export const api = {
 export const modsApi = {
   servers: () => call<ModServer[]>("mods_servers"),
   installed: (serverId: string) => call<InstalledMods>("mods_installed", { serverId }),
+  search: (serverId: string, query: ModSearch) => call<ModSearchPage>("mods_search", { serverId, query }),
   plan: (serverId: string, changes: ModChange[]) => call<ApplyPlan>("mods_plan", { serverId, changes }),
   apply: (serverId: string, changes: ModChange[]) => call<ApplyOutcome>("mods_apply", { serverId, changes }),
   updates: (serverId: string) => call<UpdateInfo[]>("mods_updates", { serverId }),

@@ -4,6 +4,7 @@
   import HistoryTab from "../components/mods/HistoryTab.svelte";
   import InstalledTab from "../components/mods/InstalledTab.svelte";
   import LoadOrderTab from "../components/mods/LoadOrderTab.svelte";
+  import SearchTab from "../components/mods/SearchTab.svelte";
   import Notice from "../components/mods/Notice.svelte";
   import ReviewDialog from "../components/mods/ReviewDialog.svelte";
   import { modsApi } from "../lib/api";
@@ -11,7 +12,7 @@
   import { errorMessage, gameName, sourceName, type ReviewRequest } from "../lib/mods";
   import type { ModServer } from "../lib/types";
 
-  type Tab = "installed" | "load_order" | "collections" | "history";
+  type Tab = "installed" | "browse" | "load_order" | "collections" | "history";
 
   const query = new URLSearchParams(location.search);
   let servers = $state<ModServer[] | null>(null);
@@ -35,9 +36,13 @@
   load();
 
   const server = $derived(servers?.find((s) => s.id === serverId) ?? null);
-  const tabs = $derived<Tab[]>(
-    server?.load_order_supported ? ["installed", "load_order", "collections", "history"] : ["installed", "collections", "history"],
-  );
+  const tabs = $derived<Tab[]>([
+    "installed",
+    ...(server?.mods_supported && server.sources.includes("modrinth") ? (["browse"] as const) : []),
+    ...(server?.load_order_supported ? (["load_order"] as const) : []),
+    "collections",
+    "history",
+  ]);
 
   $effect(() => {
     if (server && !tabs.includes(tab)) tab = "installed";
@@ -137,6 +142,8 @@
         </div>
       {:else if tab === "installed"}
         <InstalledTab {server} {refresh} onreview={(r) => (review = r)} />
+      {:else if tab === "browse"}
+        <SearchTab {server} {refresh} onreview={(r) => (review = r)} />
       {:else if tab === "load_order"}
         <LoadOrderTab {server} {refresh} onreview={(r) => (review = r)} />
       {:else}
