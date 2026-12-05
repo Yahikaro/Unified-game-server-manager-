@@ -5,9 +5,9 @@
 //! capability mask shown to the UI is derived from them, so the UI can never
 //! advertise a feature the adapter does not implement.
 //!
-//! Capabilities that need the job system (`MODS`, `RCON`, `PLAYERS`,
-//! `DIAGNOSTICS`, `VERSIONS`) get their traits in Phases 3–4; until then
-//! adapters cannot claim them.
+//! Capabilities that need more machinery (`MODS`, `RCON`, `PLAYERS`,
+//! `DIAGNOSTICS`) get their traits in later phases; until then adapters
+//! cannot claim them.
 
 pub mod config;
 pub mod console;
@@ -16,6 +16,7 @@ pub mod lifecycle;
 pub mod registry;
 #[cfg(any(test, feature = "test-game"))]
 pub mod test_game;
+pub mod versions;
 
 use serde::{Deserialize, Serialize};
 
@@ -113,6 +114,9 @@ pub trait GameAdapter: Send + Sync {
     fn save_control(&self) -> Option<&dyn SaveControl> {
         None
     }
+    fn versions(&self) -> Option<&dyn versions::VersionCatalog> {
+        None
+    }
 }
 
 /// Derive the capability mask from what the adapter actually implements.
@@ -123,5 +127,6 @@ pub fn capabilities_of(adapter: &dyn GameAdapter) -> Capabilities {
     c.set(Capabilities::CONSOLE_INPUT, adapter.console().is_some());
     c.set(Capabilities::LOG_PARSING, adapter.output_parser().is_some());
     c.set(Capabilities::SAFE_SAVE, adapter.save_control().is_some());
+    c.set(Capabilities::VERSIONS, adapter.versions().is_some());
     c
 }

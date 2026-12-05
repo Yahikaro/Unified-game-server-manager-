@@ -27,6 +27,14 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Install(#[from] crate::install::InstallError),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Net(#[from] crate::net::NetError),
+    #[error("invalid input for {field}: {reason}")]
+    InvalidInput { field: &'static str, reason: String },
 }
 
 impl Error {
@@ -41,6 +49,11 @@ impl Error {
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            #[cfg(feature = "net")]
+            Error::Install(e) => e.code(),
+            #[cfg(feature = "net")]
+            Error::Net(_) => "install.network",
+            Error::InvalidInput { .. } => "invalid_input",
         }
     }
 

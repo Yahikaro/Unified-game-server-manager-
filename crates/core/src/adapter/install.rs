@@ -60,6 +60,28 @@ pub struct Agreement {
     pub url: String,
 }
 
+/// Choices from the creation wizard that adapters may need beyond the version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct InstallOptions {
+    /// Server flavour, e.g. `paper` or `fabric` for Minecraft.
+    pub variant: Option<String>,
+    /// `label_key`s of agreements the user accepted in the wizard.
+    pub accepted_agreements: Vec<String>,
+}
+
 pub trait Installer: Send + Sync {
+    /// Plan without network access (for adapters whose plan is static).
     fn plan(&self, request: &InstallRequest) -> crate::Result<InstallPlan>;
+
+    /// Plan with network access, e.g. to resolve download URLs and checksums.
+    /// Defaults to [`Installer::plan`].
+    #[cfg(feature = "net")]
+    fn plan_async<'a>(
+        &'a self,
+        request: &'a InstallRequest,
+        _options: &'a InstallOptions,
+        _fetcher: &'a dyn crate::net::Fetcher,
+    ) -> crate::net::BoxFuture<'a, crate::Result<InstallPlan>> {
+        Box::pin(async move { self.plan(request) })
+    }
 }

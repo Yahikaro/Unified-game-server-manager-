@@ -4,6 +4,8 @@
 //! tested with `cargo test` on any OS. See `docs/architecture/02-overview.md`.
 
 pub mod adapter;
+#[cfg(feature = "net")]
+pub mod adapters;
 pub mod error;
 pub mod fsutil;
 #[cfg(feature = "host-client")]
