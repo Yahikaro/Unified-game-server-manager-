@@ -3,6 +3,7 @@
 
 mod commands;
 mod i18n;
+mod servers;
 mod state;
 mod tray;
 
@@ -72,8 +73,14 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
         base,
         settings: Mutex::new(settings),
         paths: Mutex::new(paths),
-        registry: state::build_registry(),
+        manager: ugsm_core::servers::ServerManager {
+            registry: state::build_registry(),
+            fetcher: std::sync::Arc::new(ugsm_core::net::HttpFetcher::new()?),
+        },
         db: Mutex::new(db),
+        live: Default::default(),
+        installs: Default::default(),
+        host_exe: servers::host_exe_path(),
         logs,
         settings_recovered: loaded.recovered_from_corruption,
     })
@@ -105,9 +112,23 @@ pub fn run() {
             commands::open_folder,
             commands::quit_app,
             commands::hide_to_tray,
+            servers::list_servers,
+            servers::game_versions,
+            servers::install_preview,
+            servers::create_server,
+            servers::cancel_install,
+            servers::start_server,
+            servers::stop_server,
+            servers::kill_server,
+            servers::send_console,
+            servers::server_config,
+            servers::save_server_config,
+            servers::console_backlog,
+            servers::console_commands,
         ])
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
+            servers::reattach_all(app.handle().clone());
             if !start_minimized {
                 show_main_window(app.handle());
             }

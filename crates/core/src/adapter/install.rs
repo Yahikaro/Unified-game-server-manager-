@@ -84,4 +84,8 @@ pub trait Installer: Send + Sync {
     ) -> crate::net::BoxFuture<'a, crate::Result<InstallPlan>> {
         Box::pin(async move { self.plan(request) })
     }
+
+    /// Fill adapter-specific data in a new instance manifest after planning
+    /// (e.g. which Java version or jar the server uses). Default: nothing.
+    fn init_instance(&self, _instance: &mut crate::instance::InstanceManifest, _plan: &InstallPlan, _options: &InstallOptions) {}
 }

@@ -2,7 +2,21 @@
 // (`pnpm dev` without Tauri, or screenshots) a dev-only in-memory backend is
 // used instead, so screens can be built and reviewed in the cloud.
 
-import type { Bootstrap, CleanupReport, FolderKind, LogFileInfo, Settings, SettingsSaved, CommandError } from "./types";
+import type {
+  Bootstrap,
+  CleanupReport,
+  CommandError,
+  ConfigView,
+  CreateRequest,
+  FolderKind,
+  InstallPreview,
+  LogFileInfo,
+  ServerView,
+  Settings,
+  SettingsSaved,
+  SuggestedCommand,
+  VersionsView,
+} from "./types";
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -22,6 +36,19 @@ export const api = {
   cleanupLogs: () => call<CleanupReport>("cleanup_logs"),
   openFolder: (kind: FolderKind) => call<void>("open_folder", { kind }),
   quit: () => call<void>("quit_app"),
+  listServers: () => call<ServerView[]>("list_servers"),
+  gameVersions: (gameId: string, variant: string | null) => call<VersionsView>("game_versions", { gameId, variant }),
+  installPreview: (request: CreateRequest) => call<InstallPreview>("install_preview", { request }),
+  createServer: (request: CreateRequest) => call<string>("create_server", { request }),
+  cancelInstall: (serverId: string) => call<void>("cancel_install", { serverId }),
+  startServer: (serverId: string) => call<void>("start_server", { serverId }),
+  stopServer: (serverId: string) => call<void>("stop_server", { serverId }),
+  killServer: (serverId: string) => call<void>("kill_server", { serverId }),
+  sendConsole: (serverId: string, line: string) => call<void>("send_console", { serverId, line }),
+  consoleBacklog: (serverId: string, lines: number) => call<string[]>("console_backlog", { serverId, lines }),
+  consoleCommands: (serverId: string) => call<SuggestedCommand[]>("console_commands", { serverId }),
+  serverConfig: (serverId: string) => call<ConfigView>("server_config", { serverId }),
+  saveServerConfig: (serverId: string, values: Record<string, unknown>) => call<void>("save_server_config", { serverId, values }),
   pickFolder: async (): Promise<string | null> => {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");
@@ -35,3 +62,13 @@ export function isCommandError(e: unknown): e is CommandError {
 }
 
 export const isDevBackend = !inTauri;
+
+/** Subscribe to a backend event. Outside Tauri the dev backend emits them. */
+export async function listen<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
+  if (inTauri) {
+    const { listen } = await import("@tauri-apps/api/event");
+    return listen<T>(event, (e) => handler(e.payload));
+  }
+  const { devListen } = await import("./dev-backend");
+  return devListen(event, handler as (p: unknown) => void);
+}

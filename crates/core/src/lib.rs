@@ -18,6 +18,8 @@ pub mod logging;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod paths;
+#[cfg(all(feature = "storage", feature = "net", feature = "host-client"))]
+pub mod servers;
 pub mod settings;
 #[cfg(feature = "storage")]
 pub mod storage;

@@ -14,8 +14,8 @@ use ugsm_core::settings::Settings;
 
 #[derive(Debug, Serialize)]
 pub struct CommandError {
-    code: String,
-    message: String,
+    pub code: String,
+    pub message: String,
 }
 
 impl From<ugsm_core::Error> for CommandError {
@@ -36,14 +36,14 @@ impl From<std::io::Error> for CommandError {
     }
 }
 
-fn err(code: &str, message: impl ToString) -> CommandError {
+pub fn err(code: &str, message: impl ToString) -> CommandError {
     CommandError {
         code: code.into(),
         message: message.to_string(),
     }
 }
 
-type CmdResult<T> = Result<T, CommandError>;
+pub type CmdResult<T> = Result<T, CommandError>;
 
 #[derive(Serialize)]
 pub struct GameEntry {
@@ -64,6 +64,7 @@ pub struct Bootstrap {
 fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
     let counts = state.db.lock().unwrap().server_counts_by_game()?;
     Ok(state
+        .manager
         .registry
         .summaries()
         .into_iter()

@@ -35,5 +35,5 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true
-ugsm-core = { path = "../core", default-features = false, features = ["host-client"] }
+ugsm-core = { path = "../core", features = ["test-game"] }
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }

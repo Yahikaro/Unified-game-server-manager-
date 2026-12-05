@@ -58,6 +58,18 @@
       "limitations": {
         "fake": "Not a real game, for development only. Release builds don't include it."
       }
+    },
+    "minecraft-java": {
+      "title": "Minecraft: Java Edition",
+      "eula": "I accept the Minecraft End User License Agreement (EULA)",
+      "variant": {
+        "vanilla": "Vanilla",
+        "vanilla_hint": "Official Mojang server, no mods or plugins",
+        "paper": "Paper",
+        "paper_hint": "Faster than vanilla, runs Bukkit and Paper plugins",
+        "fabric": "Fabric",
+        "fabric_hint": "Lightweight mod loader for Fabric mods"
+      }
     }
   },
   "upcoming": {
@@ -151,11 +163,35 @@
     "db": "Database error: {message}",
     "db_too_new": "The database was created by a newer UGSM. Update the app.",
     "unknown_game": "Unknown game",
-    "no_user_dir": "Couldn't find the user's system folder"
+    "no_user_dir": "Couldn't find the user's system folder",
+    "json": "The file is damaged or in an unexpected format: {message}",
+    "unknown_folder": "Unknown folder",
+    "agreement_required": "Accept the agreement to continue",
+    "already_running": "The server is already running",
+    "installing": "The server is still installing",
+    "host_missing": "ugsm-host wasn't found next to the app. Reinstall UGSM.",
+    "not_running": "The server isn't running",
+    "unknown_server": "Server not found: {message}",
+    "not_supported": "This game doesn't support that",
+    "invalid_input": "Invalid value: {message}",
+    "install": {
+      "network": "Couldn't download files. Check your connection and try again. ({message})",
+      "http_status": "The download server returned an error: {message}",
+      "checksum": "The downloaded file is damaged (checksum mismatch). Try again.",
+      "cache": "Download cache error: {message}",
+      "archive": "Couldn't unpack the archive: {message}",
+      "not_available": "This version isn't available: {message}",
+      "tool_failed": "The installer failed: {message}",
+      "io": "Couldn't write server files: {message}",
+      "cancelled": "Install cancelled"
+    }
   },
   "common": {
     "close": "Close",
-    "dev_build": "Development build"
+    "dev_build": "Development build",
+    "back": "Back",
+    "next": "Next",
+    "cancel": "Cancel"
   },
   "units": {
     "bytes": {
@@ -163,6 +199,130 @@
       "kb": "KB",
       "mb": "MB",
       "gb": "GB"
+    },
+    "mb": "MB"
+  },
+  "servers": {
+    "create": "Create server",
+    "empty_title": "No servers yet",
+    "empty_body": "Create the first one: pick a version and the basics, and UGSM downloads and installs everything.",
+    "empty_no_install": "Automatic install isn't supported for this game yet.",
+    "installing": "Installing",
+    "problem": "Server problem"
+  },
+  "server": {
+    "start": "Start",
+    "stop": "Stop",
+    "restart": "Restart",
+    "kill": "Force stop",
+    "kill_confirm": "The server process ends immediately. Anything not saved yet is lost.",
+    "pid": "PID {pid}",
+    "stop_timeout": "The server isn't stopping. Wait longer or force stop it.",
+    "keep_waiting": "Keep waiting",
+    "crashed": "The server exited with an error. The last console lines below should show why.",
+    "restart_to_apply": "Settings saved. They take effect after the server restarts.",
+    "tab": {
+      "console": "Console",
+      "settings": "Settings"
+    },
+    "console_empty": "Nothing from the server yet.",
+    "console_empty_stopped": "The server is stopped. Its output appears here once it starts.",
+    "console_follow": "Jump to latest",
+    "console_placeholder": "Command for the server",
+    "console_offline": "Start the server to send commands",
+    "send": "Send",
+    "settings_level": "Settings set",
+    "settings_basic": "Basic",
+    "settings_advanced": "Advanced",
+    "save": "Save",
+    "discard": "Discard changes",
+    "unsaved": "Changed fields: {n}",
+    "saved": "Saved"
+  },
+  "wizard": {
+    "steps": "Server creation steps",
+    "step": {
+      "name": "Name",
+      "version": "Version",
+      "settings": "Settings",
+      "check": "Review",
+      "install": "Install"
+    },
+    "title": "New server: {game}",
+    "name": "Server name",
+    "name_example": "For example, Survival with friends",
+    "name_help": "Only you see it in UGSM. The server folder is named after it.",
+    "variant": "Server build",
+    "version": "Game version",
+    "unstable": "preview",
+    "show_unstable": "Show preview versions (snapshots, betas)",
+    "settings_lead": "You can change these later on the server screen.",
+    "folder": "Server folder",
+    "download": "To download",
+    "free_space": "Free disk space",
+    "not_enough_space": "Not enough disk space: about {need} is needed.",
+    "installed": "The server is installed and ready to start.",
+    "preparing": "Preparing install",
+    "step_of": "Step {n} of {total}",
+    "open_server": "Open server",
+    "cancel_install": "Cancel install",
+    "install": "Install"
+  },
+  "install": {
+    "step": {
+      "download": "Downloading server files",
+      "java": "Installing Java",
+      "steamcmd": "Preparing SteamCMD",
+      "run": "Running the installer",
+      "write": "Writing settings"
+    }
+  },
+  "config": {
+    "memory_mb": "Server memory",
+    "error": {
+      "range": "Allowed from {min} to {max}",
+      "port": "Port must be from 1 to 65535",
+      "too_long": "At most {n} characters"
+    },
+    "max_players": "Max players",
+    "port": "Port",
+    "minecraft": {
+      "motd": "Server list description",
+      "max_players": "Max players",
+      "port": "Port",
+      "difficulty": "Difficulty",
+      "difficulty_options": {
+        "peaceful": "Peaceful",
+        "easy": "Easy",
+        "normal": "Normal",
+        "hard": "Hard"
+      },
+      "gamemode": "Game mode",
+      "gamemode_options": {
+        "survival": "Survival",
+        "creative": "Creative",
+        "adventure": "Adventure",
+        "spectator": "Spectator"
+      },
+      "pvp": "Player vs player",
+      "online_mode": "Verify player accounts",
+      "white_list": "Only allow whitelisted players",
+      "view_distance": "View distance (chunks)",
+      "simulation_distance": "Simulation distance (chunks)",
+      "level_name": "World folder name",
+      "level_seed": "World seed",
+      "spawn_protection": "Spawn protection (blocks)",
+      "enable_rcon": "Enable RCON",
+      "rcon_port": "RCON port",
+      "rcon_password": "RCON password"
+    }
+  },
+  "console": {
+    "save": "Save world",
+    "minecraft": {
+      "list": "Who's online",
+      "save_all": "Save world",
+      "whitelist": "Whitelist"
     }
   }
 }

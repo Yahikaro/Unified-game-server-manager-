@@ -39,6 +39,8 @@ jobs:
         working-directory: ui
       - run: pnpm build
         working-directory: ui
+      - name: Build ugsm-host for Tauri externalBin
+        run: node scripts/prepare-host.mjs
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --features ugsm/test-game -- -D warnings
       - run: cargo test --workspace

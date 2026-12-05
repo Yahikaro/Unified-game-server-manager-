@@ -80,6 +80,11 @@ pub struct DownloadCache {
 }
 
 impl DownloadCache {
+    /// The machine-wide cache under the temp/cache directory from settings.
+    pub fn for_paths(paths: &crate::paths::AppPaths) -> Self {
+        Self::new(paths.temp_dir.join("downloads"))
+    }
+
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }
