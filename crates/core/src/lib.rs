@@ -9,8 +9,12 @@ pub mod fsutil;
 #[cfg(feature = "host-client")]
 pub mod host_client;
 pub mod host_protocol;
+#[cfg(feature = "net")]
+pub mod install;
 pub mod instance;
 pub mod logging;
+#[cfg(feature = "net")]
+pub mod net;
 pub mod paths;
 pub mod settings;
 #[cfg(feature = "storage")]
