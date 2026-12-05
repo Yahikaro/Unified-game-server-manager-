@@ -4293,6 +4293,7 @@ dependencies = [
  "bitflags",
  "dirs 6.0.0",
  "fs4",
+ "hex",
  "rusqlite",
  "serde",
  "serde_json",
