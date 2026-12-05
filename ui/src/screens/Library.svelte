@@ -2,7 +2,7 @@
   import type { GameEntry } from "../lib/types";
   import { t, tn } from "../lib/i18n.svelte";
 
-  let { games }: { games: GameEntry[] } = $props();
+  let { games, onopen }: { games: GameEntry[]; onopen: (gameId: string) => void } = $props();
 
   // Two-letter monogram shown until real artwork ships with an adapter.
   function monogram(title: string): string {
@@ -29,12 +29,16 @@
     <ul class="grid">
       {#each games as g (g.id)}
         <li class="tile" style:--game-accent={g.accent_hex}>
-          <div class="art" aria-hidden="true">
-            <span class="mono">{monogram(t(g.title_key))}</span>
-          </div>
+          <button class="open" onclick={() => onopen(g.id)}>
+            <span class="art" aria-hidden="true">
+              <span class="mono">{monogram(t(g.title_key))}</span>
+            </span>
+            <span class="head">
+              <h2>{t(g.title_key)}</h2>
+              <span class="count">{tn("library.servers_count", g.server_count)}</span>
+            </span>
+          </button>
           <div class="meta">
-            <h2>{t(g.title_key)}</h2>
-            <p class="count">{tn("library.servers_count", g.server_count)}</p>
             {#if g.limitations.length}
               <ul class="limits">
                 {#each g.limitations as l (l.key)}<li>{t(l.key)}</li>{/each}
@@ -100,6 +104,21 @@
   }
 
   /* The game's own color lights the cover from below, like a lit box on a shelf. */
+  .open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-4) var(--s-4) 0;
+  }
+
   .art {
     aspect-ratio: 4 / 3;
     display: grid;
@@ -118,12 +137,12 @@
   }
 
   .meta {
-    padding: var(--s-4);
+    padding: 0 var(--s-4) var(--s-4);
     display: grid;
     gap: var(--s-1);
   }
 
-  .meta h2 {
+  .head h2 {
     font-family: var(--f-display);
     font-size: var(--fs-lg);
     font-weight: 500;

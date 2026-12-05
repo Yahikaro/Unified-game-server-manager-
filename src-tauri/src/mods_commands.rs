@@ -18,7 +18,7 @@ fn with_env<T>(state: &AppState, f: impl FnOnce(&ModEnv) -> ugsm_core::Result<T>
     let paths = state.paths.lock().unwrap().clone();
     let db = state.db.lock().unwrap();
     let env = ModEnv {
-        registry: &state.registry,
+        registry: &state.manager.registry,
         conn: db.conn(),
         backups_dir: &paths.backups_dir,
         cache_dir: &paths.temp_dir,
