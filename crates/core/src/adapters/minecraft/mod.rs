@@ -27,6 +27,7 @@ pub const EULA_KEY: &str = "games.minecraft-java.eula";
 const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
 const JAR: &str = "server.jar";
 const PROPS: &str = "server.properties";
+const FABRIC_VANILLA_JAR: &str = "server-vanilla.jar";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -60,6 +61,28 @@ pub struct McData {
 }
 
 impl McData {
+    /// Best guess for an instance without adapter data: flavour from the files on
+    /// disk, newest installed Java. Also restores the Fabric launcher settings.
+    fn infer(root: &Path, runtimes: &JavaRuntimes) -> crate::Result<Self> {
+        let flavor = if root.join(FABRIC_VANILLA_JAR).exists() {
+            let props = root.join("fabric-server-launcher.properties");
+            if !props.exists() {
+                std::fs::write(&props, format!("serverJar={FABRIC_VANILLA_JAR}\n")).map_err(|e| crate::Error::io(&props, e))?;
+            }
+            Flavor::Fabric
+        } else {
+            Flavor::Vanilla
+        };
+        let java_major = runtimes
+            .newest()
+            .ok_or_else(|| crate::Error::Install(crate::install::InstallError::NotAvailable("Java is not installed".into())))?;
+        Ok(Self {
+            flavor,
+            java_major,
+            jar: JAR.into(),
+        })
+    }
+
     pub fn from_instance(inst: &InstanceManifest) -> crate::Result<Self> {
         let v = inst.extra.get("minecraft").cloned().unwrap_or(Value::Null);
         serde_json::from_value(v).map_err(|e| crate::Error::InvalidInput {
@@ -153,6 +176,23 @@ impl Advisor for MinecraftJava {
             sys,
         ));
 
+        // Offline mode (players from unofficial launchers) works, but nobody's
+        // identity is checked: say so and point to the protection that fits.
+        if values.get("online_mode") == Some(&Value::Bool(false)) {
+            let reason = match variant {
+                Some("paper") => "advisor.offline_paper",
+                Some("fabric") => "advisor.offline_fabric",
+                _ => "advisor.offline_vanilla",
+            };
+            out.push(advisor::Recommendation {
+                field: "online_mode".into(),
+                current: json!(false),
+                suggested: json!(false),
+                reason_key: reason.into(),
+                args: BTreeMap::new(),
+            });
+        }
+
         // Chunk distances cost CPU on the main server thread; on few cores keep them modest.
         let cores = sys.physical_cpus.unwrap_or(sys.logical_cpus.div_ceil(2));
         if cores <= 2 {
@@ -183,15 +223,18 @@ pub fn memory_mb(inst: &InstanceManifest) -> u32 {
 
 impl Lifecycle for MinecraftJava {
     fn launch_spec(&self, inst: &InstanceManifest, ctx: &LaunchContext) -> crate::Result<LaunchSpec> {
-        let data = McData::from_instance(inst)?;
-        let java = JavaRuntimes::new(ctx.runtimes_dir.join("java"))
-            .find(data.java_major)
-            .ok_or_else(|| {
-                crate::Error::Install(crate::install::InstallError::NotAvailable(format!(
-                    "Java {} is not installed",
-                    data.java_major
-                )))
-            })?;
+        let runtimes = JavaRuntimes::new(ctx.runtimes_dir.join("java"));
+        let data = match McData::from_instance(inst) {
+            Ok(d) => d,
+            // Servers created by 0.1.0 test builds lack this record; infer it from the files.
+            Err(_) => McData::infer(&ctx.instance_root, &runtimes)?,
+        };
+        let java = runtimes.find(data.java_major).ok_or_else(|| {
+            crate::Error::Install(crate::install::InstallError::NotAvailable(format!(
+                "Java {} is not installed",
+                data.java_major
+            )))
+        })?;
         let mem = memory_mb(inst);
         let mut args = vec![format!("-Xms{}M", mem.min(1024)), format!("-Xmx{mem}M")];
         // Advanced → extra arguments are JVM options for Minecraft.
@@ -280,7 +323,12 @@ impl Installer for MinecraftJava {
                         url: vanilla.server.url,
                         sha256: None,
                         sha1: Some(vanilla.server.sha1),
-                        dest: "server-vanilla.jar".into(),
+                        dest: FABRIC_VANILLA_JAR.into(),
+                    });
+                    // Tell the launcher where the vanilla jar is (it defaults to server.jar, which is the launcher itself).
+                    steps.push(InstallStep::WriteFile {
+                        path: "fabric-server-launcher.properties".into(),
+                        contents: format!("serverJar={FABRIC_VANILLA_JAR}\n"),
                     });
                     None
                 }
@@ -303,6 +351,44 @@ impl Installer for MinecraftJava {
                 agreements,
             })
         })
+    }
+
+    /// Record flavour, Java and loader in the manifest so the server can be launched.
+    fn init_instance(&self, instance: &mut InstanceManifest, plan: &InstallPlan, options: &InstallOptions) {
+        let flavor = Flavor::parse(options.variant.as_deref()).unwrap_or(Flavor::Vanilla);
+        let data = McData {
+            flavor,
+            java_major: java_major_of(plan).unwrap_or(21),
+            jar: JAR.into(),
+        };
+        instance
+            .extra
+            .insert("minecraft".into(), serde_json::to_value(&data).expect("McData serializes"));
+        let jar_url = plan.steps.iter().find_map(|s| match s {
+            InstallStep::Download { url, dest, .. } if dest.as_os_str() == JAR => Some(url.as_str()),
+            _ => None,
+        });
+        instance.version.loader = match (flavor, jar_url) {
+            (Flavor::Vanilla, _) | (_, None) => None,
+            (Flavor::Fabric, Some(url)) => {
+                // …/versions/loader/<game>/<loader>/<installer>/server/jar
+                let parts: Vec<&str> = url.split('/').collect();
+                let at = parts.iter().position(|p| *p == "loader");
+                at.and_then(|i| parts.get(i + 2)).map(|v| crate::instance::LoaderInfo {
+                    kind: "fabric".into(),
+                    version: v.to_string(),
+                })
+            }
+            (Flavor::Paper, Some(url)) => {
+                // …/paper-<game>-<build>.jar
+                let file = url.rsplit('/').next().unwrap_or("");
+                let build = file.trim_end_matches(".jar").rsplit('-').next().unwrap_or("");
+                Some(crate::instance::LoaderInfo {
+                    kind: "paper".into(),
+                    version: build.to_string(),
+                })
+            }
+        };
     }
 }
 

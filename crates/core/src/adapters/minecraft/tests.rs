@@ -266,3 +266,99 @@ fn advisor_memory_and_distance() {
     };
     assert!(advisor.advise(Some("paper"), &values, &strong).is_empty());
 }
+
+#[test]
+fn advisor_warns_about_offline_mode_without_changing_it() {
+    use crate::adapter::advisor::SystemInfo;
+    let mc = MinecraftJava::new();
+    let mut values = BTreeMap::new();
+    values.insert("memory_mb".to_string(), json!(4096));
+    values.insert("online_mode".to_string(), json!(false));
+    let sys = SystemInfo {
+        total_ram_mb: 16384,
+        logical_cpus: 8,
+        physical_cpus: Some(4),
+    };
+    let recs = mc.advisor().unwrap().advise(Some("paper"), &values, &sys);
+    let r = recs.iter().find(|r| r.field == "online_mode").unwrap();
+    assert_eq!(r.reason_key, "advisor.offline_paper");
+    assert_eq!(r.current, r.suggested);
+    values.insert("online_mode".to_string(), json!(true));
+    assert!(
+        mc.advisor()
+            .unwrap()
+            .advise(Some("paper"), &values, &sys)
+            .iter()
+            .all(|r| r.field != "online_mode")
+    );
+}
+
+/// Regression: a freshly created instance must carry everything launch needs.
+#[tokio::test]
+async fn new_instance_is_launchable_for_every_flavor() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = if cfg!(windows) { "java.exe" } else { "java" };
+    let mc = MinecraftJava::new();
+    for (variant, loader) in [("vanilla", None), ("paper", Some("paper")), ("fabric", Some("fabric"))] {
+        let opts = InstallOptions {
+            variant: Some(variant.into()),
+            accepted_agreements: vec![EULA_KEY.into()],
+        };
+        let plan = mc.plan_async(&req(), &opts, &fetcher()).await.unwrap();
+        let mut inst: InstanceManifest = serde_json::from_value(json!({
+            "schema_version": 1, "id": "01N", "game_id": GAME_ID, "name": "MC", "created_at": "now"
+        }))
+        .unwrap();
+        mc.init_instance(&mut inst, &plan, &opts);
+        let data = McData::from_instance(&inst).unwrap();
+        assert_eq!(data.jar, "server.jar");
+        assert_eq!(inst.version.loader.as_ref().map(|l| l.kind.as_str()), loader, "{variant}");
+
+        let java = dir.path().join(format!("rt/java/{}/jre/bin", data.java_major));
+        std::fs::create_dir_all(&java).unwrap();
+        std::fs::write(java.join(exe), b"").unwrap();
+        let ctx = LaunchContext {
+            instance_root: dir.path().join("srv"),
+            runtimes_dir: dir.path().join("rt"),
+        };
+        mc.launch_spec(&inst, &ctx).unwrap();
+    }
+    // Fabric's launcher is pointed at the prefetched vanilla jar.
+    let opts = InstallOptions {
+        variant: Some("fabric".into()),
+        ..Default::default()
+    };
+    let plan = mc.plan_async(&req(), &opts, &fetcher()).await.unwrap();
+    assert!(plan.steps.iter().any(|s| matches!(s,
+        InstallStep::WriteFile { path, contents } if path.ends_with("fabric-server-launcher.properties") && contents == "serverJar=server-vanilla.jar\n")));
+    let mut inst: InstanceManifest =
+        serde_json::from_value(json!({"schema_version": 1, "id": "01F", "game_id": GAME_ID, "name": "MC", "created_at": "now"}))
+            .unwrap();
+    mc.init_instance(&mut inst, &plan, &opts);
+    assert_eq!(inst.version.loader.unwrap().version, "0.16.9");
+}
+
+#[test]
+fn instance_without_adapter_data_is_repaired_at_launch() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = if cfg!(windows) { "java.exe" } else { "java" };
+    let java = dir.path().join("rt/java/25/jre/bin");
+    std::fs::create_dir_all(&java).unwrap();
+    std::fs::write(java.join(exe), b"").unwrap();
+    let root = dir.path().join("srv");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("server-vanilla.jar"), b"").unwrap();
+    let inst: InstanceManifest =
+        serde_json::from_value(json!({"schema_version": 1, "id": "01O", "game_id": GAME_ID, "name": "MC", "created_at": "now"}))
+            .unwrap();
+    let ctx = LaunchContext {
+        instance_root: root.clone(),
+        runtimes_dir: dir.path().join("rt"),
+    };
+    let spec = MinecraftJava::new().launch_spec(&inst, &ctx).unwrap();
+    assert_eq!(spec.program, java.join(exe));
+    assert_eq!(
+        std::fs::read_to_string(root.join("fabric-server-launcher.properties")).unwrap(),
+        "serverJar=server-vanilla.jar\n"
+    );
+}

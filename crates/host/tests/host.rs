@@ -34,8 +34,18 @@ fn unique_id(name: &str) -> String {
 async fn start(dir: &Path, id: &str, args: &[&str], stop: StopStrategy) -> HostConnection {
     let s = spec(dir, id, args, stop);
     spawn_host(Path::new(env!("CARGO_BIN_EXE_ugsm-host")), &s, &dir.join("spec.json")).unwrap();
-    let (conn, hello) = HostConnection::connect(id, T).await.unwrap();
+    let (mut conn, hello) = HostConnection::connect(id, T).await.unwrap();
     assert!(matches!(hello, Event::Hello { protocol: 1, .. }), "{hello:?}");
+    // The server may already be ready when we connect; then Hello carries the status.
+    if !matches!(
+        hello,
+        Event::Hello {
+            status: ServerStatus::Running,
+            ..
+        }
+    ) {
+        conn.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
+    }
     conn
 }
 
@@ -58,7 +68,6 @@ async fn start_console_and_graceful_stop_via_stdin() {
     )
     .await;
 
-    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     c.send(&Request::Stdin {
         line: "echo привет".into(),
     })
@@ -91,7 +100,6 @@ async fn ctrl_c_stop_lets_server_save() {
     let dir = tempfile::tempdir().unwrap();
     let id = unique_id("ctrlc");
     let mut c = start(dir.path(), &id, &[], StopStrategy::CtrlC { timeout: T }).await;
-    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     c.send(&Request::Stop).await.unwrap();
     c.wait_for(T, |e| matches!(e, Event::Output { line, .. } if line == "SAVING"))
         .await
@@ -114,7 +122,6 @@ async fn unexpected_exit_is_reported_as_crash() {
         },
     )
     .await;
-    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     c.send(&Request::Stdin { line: "crash".into() }).await.unwrap();
     c.wait_for(T, is_status(ServerStatus::Crashed)).await.unwrap();
     let exited = c.wait_for(T, |e| matches!(e, Event::Exited { .. })).await.unwrap();
@@ -141,7 +148,6 @@ async fn stop_timeout_then_kill() {
         },
     )
     .await;
-    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     c.send(&Request::Stop).await.unwrap();
     c.wait_for(T, |e| matches!(e, Event::StopTimeout { .. })).await.unwrap();
     c.send(&Request::Kill).await.unwrap();
@@ -157,7 +163,7 @@ async fn stop_timeout_then_kill() {
 async fn late_client_gets_backlog_and_current_status() {
     let dir = tempfile::tempdir().unwrap();
     let id = unique_id("late");
-    let mut first = start(
+    let first = start(
         dir.path(),
         &id,
         &[],
@@ -167,7 +173,6 @@ async fn late_client_gets_backlog_and_current_status() {
         },
     )
     .await;
-    first.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     drop(first); // like the app closing
 
     let (mut second, hello) = HostConnection::connect(&id, T).await.unwrap();
@@ -203,7 +208,6 @@ async fn wrong_protocol_is_rejected() {
         },
     )
     .await;
-    c.wait_for(T, is_status(ServerStatus::Running)).await.unwrap();
     // A raw client speaking another protocol version gets an error, the server keeps running.
     #[cfg(unix)]
     {

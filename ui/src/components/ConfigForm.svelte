@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ConfigField } from "../lib/types";
-  import { t } from "../lib/i18n.svelte";
+  import { t, tOpt } from "../lib/i18n.svelte";
   import Toggle from "./Toggle.svelte";
 
   let {
@@ -28,7 +28,7 @@
 <div class="form">
   {#each shown as f (f.id)}
     {#if f.kind.type === "bool"}
-      <Toggle checked={Boolean(values[f.id])} label={t(f.label_key)} onchange={(v) => (values[f.id] = v)} />
+      <Toggle checked={Boolean(values[f.id])} label={t(f.label_key)} hint={tOpt(`${f.label_key}_hint`) ?? undefined} onchange={(v) => (values[f.id] = v)} />
     {:else}
       {@const err = errorFor(f, values[f.id])}
       <label class="field">
@@ -58,6 +58,7 @@
           />
         {/if}
         {#if err}<span class="err">{err}</span>{/if}
+        {#if tOpt(`${f.label_key}_hint`)}<span class="hint">{tOpt(`${f.label_key}_hint`)}</span>{/if}
       </label>
     {/if}
   {/each}
@@ -102,6 +103,12 @@
   }
 
   .unit {
+    color: var(--c-text-3);
+    font-size: var(--fs-sm);
+  }
+
+  .hint {
+    grid-column: 1 / -1;
     color: var(--c-text-3);
     font-size: var(--fs-sm);
   }

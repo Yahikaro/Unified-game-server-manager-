@@ -20,6 +20,8 @@ pub struct CommandError {
 
 impl From<ugsm_core::Error> for CommandError {
     fn from(e: ugsm_core::Error) -> Self {
+        // Every error the UI shows also lands in app.log, so it can be diagnosed later.
+        tracing::warn!(topic = "app", code = e.code(), msg_key = "command.failed", "{e}");
         Self {
             code: e.code().into(),
             message: e.to_string(),
@@ -29,6 +31,7 @@ impl From<ugsm_core::Error> for CommandError {
 
 impl From<std::io::Error> for CommandError {
     fn from(e: std::io::Error) -> Self {
+        tracing::warn!(topic = "app", code = "io", msg_key = "command.failed", "{e}");
         Self {
             code: "io".into(),
             message: e.to_string(),
@@ -37,9 +40,11 @@ impl From<std::io::Error> for CommandError {
 }
 
 pub fn err(code: &str, message: impl ToString) -> CommandError {
+    let message = message.to_string();
+    tracing::warn!(topic = "app", code, msg_key = "command.failed", "{message}");
     CommandError {
         code: code.into(),
-        message: message.to_string(),
+        message,
     }
 }
 
