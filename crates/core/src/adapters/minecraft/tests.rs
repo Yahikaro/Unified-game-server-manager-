@@ -231,3 +231,38 @@ fn capabilities_are_derived() {
     }
     assert!(!caps.contains(Capabilities::MODS));
 }
+
+#[test]
+fn advisor_memory_and_distance() {
+    use crate::adapter::advisor::SystemInfo;
+    let mc = MinecraftJava::new();
+    let advisor = mc.advisor().unwrap();
+    let mut values = BTreeMap::new();
+    values.insert("memory_mb".to_string(), json!(2048));
+    values.insert("max_players".to_string(), json!(20));
+    values.insert("view_distance".to_string(), json!(12));
+    let weak = SystemInfo {
+        total_ram_mb: 8192,
+        logical_cpus: 4,
+        physical_cpus: Some(2),
+    };
+    let recs = advisor.advise(Some("paper"), &values, &weak);
+    let mem = recs.iter().find(|r| r.field == "memory_mb").unwrap();
+    assert_eq!(mem.suggested, json!(4096));
+    let vd = recs.iter().find(|r| r.field == "view_distance").unwrap();
+    assert_eq!(vd.suggested, json!(8));
+    // Fabric asks for room for mods.
+    let recs = advisor.advise(Some("fabric"), &values, &weak);
+    let mem = recs.iter().find(|r| r.field == "memory_mb").unwrap();
+    assert_eq!(mem.suggested, json!(5120));
+    assert_eq!(mem.reason_key, "advisor.memory_too_little_mods");
+    // A strong machine with sane settings gets no suggestions.
+    values.insert("memory_mb".to_string(), json!(4096));
+    values.insert("view_distance".to_string(), json!(10));
+    let strong = SystemInfo {
+        total_ram_mb: 32768,
+        logical_cpus: 16,
+        physical_cpus: Some(8),
+    };
+    assert!(advisor.advise(Some("paper"), &values, &strong).is_empty());
+}

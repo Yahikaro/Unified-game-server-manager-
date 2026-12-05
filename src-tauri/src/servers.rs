@@ -442,6 +442,32 @@ pub fn console_commands(
     Ok(adapter.console().map(|c| c.suggested_commands()).unwrap_or_default())
 }
 
+fn system_info() -> ugsm_core::adapter::advisor::SystemInfo {
+    use sysinfo::{MemoryRefreshKind, RefreshKind, System};
+    let sys = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()));
+    ugsm_core::adapter::advisor::SystemInfo {
+        total_ram_mb: sys.total_memory() / (1024 * 1024),
+        logical_cpus: std::thread::available_parallelism().map_or(1, |n| n.get() as u32),
+        physical_cpus: System::physical_core_count().map(|n| n as u32),
+    }
+}
+
+/// Suggestions for the given settings. Nothing is changed here: the UI shows
+/// them and the user applies what they agree with.
+#[tauri::command]
+pub fn config_advice(
+    state: State<'_, AppState>,
+    game_id: String,
+    variant: Option<String>,
+    values: BTreeMap<String, Value>,
+) -> CmdResult<Vec<ugsm_core::adapter::advisor::Recommendation>> {
+    let adapter = state.manager.registry.get(&game_id)?;
+    Ok(adapter
+        .advisor()
+        .map(|a| a.advise(variant.as_deref(), &values, &system_info()))
+        .unwrap_or_default())
+}
+
 #[derive(Serialize)]
 pub struct ConfigView {
     fields: Vec<ConfigField>,

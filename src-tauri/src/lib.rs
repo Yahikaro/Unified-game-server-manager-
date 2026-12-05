@@ -125,6 +125,7 @@ pub fn run() {
             servers::save_server_config,
             servers::console_backlog,
             servers::console_commands,
+            servers::config_advice,
         ])
         .setup(move |app| {
             tray::create(app.handle(), lang)?;

@@ -324,5 +324,14 @@
       "save_all": "Save world",
       "whitelist": "Whitelist"
     }
+  },
+  "advisor": {
+    "title": "Suggestions for this computer",
+    "apply": "Apply",
+    "memory_too_little": "A server for {players} players usually needs more memory. Without it, expect lag and crashes.",
+    "memory_too_little_mods": "With mods and {players} players the server usually needs more memory.",
+    "memory_too_much": "This computer has {total} MB of memory. About {reserve} MB should stay free for Windows and other apps.",
+    "memory_insufficient": "This computer has {total} MB of memory, and the server needs at least {min} MB on top of what Windows uses. It may run unstably.",
+    "distance_low_cpu": "The processor has {cores} cores. A shorter distance noticeably lowers server load."
   }
 }

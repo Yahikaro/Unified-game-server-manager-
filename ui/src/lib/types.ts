@@ -176,3 +176,11 @@ export interface SuggestedCommand {
   command: string;
   label_key: string;
 }
+
+export interface Recommendation {
+  field: string;
+  current: unknown;
+  suggested: unknown;
+  reason_key: string;
+  args: Record<string, unknown>;
+}

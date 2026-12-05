@@ -11,6 +11,7 @@ import type {
   FolderKind,
   InstallPreview,
   LogFileInfo,
+  Recommendation,
   ServerView,
   Settings,
   SettingsSaved,
@@ -47,6 +48,8 @@ export const api = {
   sendConsole: (serverId: string, line: string) => call<void>("send_console", { serverId, line }),
   consoleBacklog: (serverId: string, lines: number) => call<string[]>("console_backlog", { serverId, lines }),
   consoleCommands: (serverId: string) => call<SuggestedCommand[]>("console_commands", { serverId }),
+  configAdvice: (gameId: string, variant: string | null, values: Record<string, unknown>) =>
+    call<Recommendation[]>("config_advice", { gameId, variant, values }),
   serverConfig: (serverId: string) => call<ConfigView>("server_config", { serverId }),
   saveServerConfig: (serverId: string, values: Record<string, unknown>) => call<void>("save_server_config", { serverId, values }),
   pickFolder: async (): Promise<string | null> => {

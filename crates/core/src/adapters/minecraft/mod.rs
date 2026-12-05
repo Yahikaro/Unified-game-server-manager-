@@ -125,6 +125,52 @@ impl GameAdapter for MinecraftJava {
     fn save_control(&self) -> Option<&dyn SaveControl> {
         Some(self)
     }
+    fn advisor(&self) -> Option<&dyn Advisor> {
+        Some(self)
+    }
+}
+
+/// Extra memory suggested for Fabric servers, which usually run mods.
+const MODS_EXTRA_MB: u64 = 1024;
+
+impl Advisor for MinecraftJava {
+    fn advise(
+        &self,
+        variant: Option<&str>,
+        values: &BTreeMap<String, Value>,
+        sys: &advisor::SystemInfo,
+    ) -> Vec<advisor::Recommendation> {
+        let int = |id: &str, default: u64| values.get(id).and_then(Value::as_u64).unwrap_or(default);
+        let mut out = Vec::new();
+        let extra = if variant == Some("fabric") { MODS_EXTRA_MB } else { 0 };
+        let profile = &self.descriptor.requirements;
+        out.extend(advisor::memory_rule(
+            "memory_mb",
+            int("memory_mb", 2048),
+            profile,
+            int("max_players", 20),
+            extra,
+            sys,
+        ));
+
+        // Chunk distances cost CPU on the main server thread; on few cores keep them modest.
+        let cores = sys.physical_cpus.unwrap_or(sys.logical_cpus.div_ceil(2));
+        if cores <= 2 {
+            for (id, default, limit) in [("view_distance", 10, 8), ("simulation_distance", 10, 6)] {
+                let current = int(id, default);
+                if current > limit {
+                    out.push(advisor::Recommendation {
+                        field: id.into(),
+                        current: json!(current),
+                        suggested: json!(limit),
+                        reason_key: "advisor.distance_low_cpu".into(),
+                        args: [("cores".to_string(), json!(cores))].into(),
+                    });
+                }
+            }
+        }
+        out
+    }
 }
 
 pub fn memory_mb(inst: &InstanceManifest) -> u32 {

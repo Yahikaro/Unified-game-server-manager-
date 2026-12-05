@@ -136,6 +136,18 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
             "[12:00:00] [Server thread/INFO]: Alex joined the game",
           ]
         : [];
+    case "config_advice": {
+      // Pretend this is a 16 GB, 4-core machine; mirrors the Rust rules loosely.
+      const v = args!.values as Record<string, number>;
+      const players = v.max_players ?? 20;
+      const need = Math.ceil((Math.max(4096, 1024 + 150 * players) + (args!.variant === "fabric" ? 1024 : 0)) / 512) * 512;
+      const target = Math.min(need, 12288);
+      const mem = v.memory_mb ?? 2048;
+      if (mem > 12288) return [{ field: "memory_mb", current: mem, suggested: 12288, reason_key: "advisor.memory_too_much", args: { total: 16384, reserve: 2048 } }];
+      if (mem + 512 <= target)
+        return [{ field: "memory_mb", current: mem, suggested: target, reason_key: "advisor.memory_too_little", args: { players, total: 16384 } }];
+      return [];
+    }
     case "console_commands":
       return [
         { command: "list", label_key: "console.minecraft.list" },

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdvicePanel from "../components/AdvicePanel.svelte";
   import ConfigForm from "../components/ConfigForm.svelte";
   import { api, isCommandError } from "../lib/api";
   import { formatBytes } from "../lib/format";
@@ -161,6 +162,7 @@
       </label>
     {:else if step === "settings" && preview}
       <p class="lead">{t("wizard.settings_lead")}</p>
+      <AdvicePanel gameId={game.id} {variant} fields={preview.fields} bind:values />
       <ConfigForm fields={preview.fields} bind:values level="basic" />
     {:else if step === "check" && preview}
       <dl class="facts">

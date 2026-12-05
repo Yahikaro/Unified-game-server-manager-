@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdvicePanel from "../components/AdvicePanel.svelte";
   import ConfigForm from "../components/ConfigForm.svelte";
   import StatusDot from "../components/StatusDot.svelte";
   import { api, isCommandError } from "../lib/api";
@@ -267,6 +268,7 @@
               <button role="radio" aria-checked={level === "advanced"} class:on={level === "advanced"} onclick={() => (level = "advanced")}>{t("server.settings_advanced")}</button>
             </div>
           {/if}
+          {#if server}<AdvicePanel gameId={server.game_id} variant={server.variant} fields={config.fields} bind:values />{/if}
           <ConfigForm bind:this={form} fields={config.fields} bind:values {level} />
           <div class="save">
             <button class="btn primary" disabled={busy || changed.length === 0 || invalid} onclick={save}>{t("server.save")}</button>

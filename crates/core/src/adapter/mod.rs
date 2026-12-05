@@ -9,6 +9,7 @@
 //! `DIAGNOSTICS`) get their traits in later phases; until then adapters
 //! cannot claim them.
 
+pub mod advisor;
 pub mod config;
 pub mod console;
 pub mod install;
@@ -20,6 +21,7 @@ pub mod versions;
 
 use serde::{Deserialize, Serialize};
 
+pub use advisor::Advisor;
 pub use config::ConfigSchema;
 pub use console::{ConsoleInput, OutputParser, SaveControl};
 pub use install::Installer;
@@ -115,6 +117,9 @@ pub trait GameAdapter: Send + Sync {
         None
     }
     fn versions(&self) -> Option<&dyn versions::VersionCatalog> {
+        None
+    }
+    fn advisor(&self) -> Option<&dyn Advisor> {
         None
     }
 }
