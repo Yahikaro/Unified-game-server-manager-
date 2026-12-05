@@ -2,7 +2,24 @@
 // (`pnpm dev` without Tauri, or screenshots) a dev-only in-memory backend is
 // used instead, so screens can be built and reviewed in the cloud.
 
-import type { Bootstrap, CleanupReport, FolderKind, LogFileInfo, Settings, SettingsSaved, CommandError } from "./types";
+import type {
+  AppliedFix,
+  Bootstrap,
+  CleanupReport,
+  CommandError,
+  DiagReport,
+  FixRecord,
+  FolderKind,
+  LogFileInfo,
+  RestoreReport,
+  ServerRef,
+  Settings,
+  SettingsSaved,
+  Slot,
+  SlotInfo,
+  TargetStatus,
+  VerifyReport,
+} from "./types";
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -22,6 +39,25 @@ export const api = {
   cleanupLogs: () => call<CleanupReport>("cleanup_logs"),
   openFolder: (kind: FolderKind) => call<void>("open_folder", { kind }),
   quit: () => call<void>("quit_app"),
+
+  listServers: () => call<ServerRef[]>("list_servers"),
+
+  listBackups: (serverId: string) => call<TargetStatus[]>("list_backups", { serverId }),
+  createBackup: (serverId: string, targetId: string) => call<SlotInfo>("create_backup", { serverId, targetId }),
+  verifyBackup: (serverId: string, targetId: string, slot: Slot) =>
+    call<VerifyReport>("verify_backup", { serverId, targetId, slot }),
+  restoreBackup: (serverId: string, targetId: string, slot: Slot) =>
+    call<RestoreReport>("restore_backup", { serverId, targetId, slot }),
+  undoRestore: (serverId: string, targetId: string) => call<void>("undo_restore", { serverId, targetId }),
+  finalizeRestore: (serverId: string, targetId: string) => call<void>("finalize_restore", { serverId, targetId }),
+  setBackupSchedule: (serverId: string, targetId: string, intervalMinutes: number | null) =>
+    call<void>("set_backup_schedule", { serverId, targetId, intervalMinutes }),
+  openBackupFolder: (serverId: string, targetId: string) => call<void>("open_backup_folder", { serverId, targetId }),
+
+  runDiagnostics: (serverId: string | null) => call<DiagReport>("run_diagnostics", { serverId }),
+  applyFix: (serverId: string | null, findingId: string) => call<AppliedFix>("apply_fix", { serverId, findingId }),
+  undoFix: (serverId: string | null, recordId: string) => call<void>("undo_fix", { serverId, recordId }),
+  listFixes: (serverId: string | null) => call<FixRecord[]>("list_fixes", { serverId }),
   pickFolder: async (): Promise<string | null> => {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");
