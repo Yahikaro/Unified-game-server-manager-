@@ -16,6 +16,7 @@ pub enum Error {
         #[source]
         source: serde_json::Error,
     },
+    #[cfg(feature = "storage")]
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
     #[error("database schema version {found} is newer than this application supports ({supported})")]
@@ -26,6 +27,14 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Install(#[from] crate::install::InstallError),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Net(#[from] crate::net::NetError),
+    #[error("invalid input for {field}: {reason}")]
+    InvalidInput { field: &'static str, reason: String },
     /// Error reported by a game adapter. `code` is a stable, game-scoped key
     /// (e.g. `project-zomboid.parse`) used for localization.
     #[error("{game}: {message}")]
@@ -42,11 +51,17 @@ impl Error {
         match self {
             Error::Io { .. } => "io",
             Error::Json { .. } => "json",
+            #[cfg(feature = "storage")]
             Error::Db(_) => "db",
             Error::DbTooNew { .. } => "db_too_new",
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            #[cfg(feature = "net")]
+            Error::Install(e) => e.code(),
+            #[cfg(feature = "net")]
+            Error::Net(_) => "install.network",
+            Error::InvalidInput { .. } => "invalid_input",
             Error::Adapter { code, .. } => code,
         }
     }

@@ -14,12 +14,14 @@ use ugsm_core::settings::Settings;
 
 #[derive(Debug, Serialize)]
 pub struct CommandError {
-    code: String,
-    message: String,
+    pub code: String,
+    pub message: String,
 }
 
 impl From<ugsm_core::Error> for CommandError {
     fn from(e: ugsm_core::Error) -> Self {
+        // Every error the UI shows also lands in app.log, so it can be diagnosed later.
+        tracing::warn!(topic = "app", code = e.code(), msg_key = "command.failed", "{e}");
         Self {
             code: e.code().into(),
             message: e.to_string(),
@@ -29,6 +31,7 @@ impl From<ugsm_core::Error> for CommandError {
 
 impl From<std::io::Error> for CommandError {
     fn from(e: std::io::Error) -> Self {
+        tracing::warn!(topic = "app", code = "io", msg_key = "command.failed", "{e}");
         Self {
             code: "io".into(),
             message: e.to_string(),
@@ -36,14 +39,16 @@ impl From<std::io::Error> for CommandError {
     }
 }
 
-fn err(code: &str, message: impl ToString) -> CommandError {
+pub fn err(code: &str, message: impl ToString) -> CommandError {
+    let message = message.to_string();
+    tracing::warn!(topic = "app", code, msg_key = "command.failed", "{message}");
     CommandError {
         code: code.into(),
-        message: message.to_string(),
+        message,
     }
 }
 
-type CmdResult<T> = Result<T, CommandError>;
+pub type CmdResult<T> = Result<T, CommandError>;
 
 #[derive(Serialize)]
 pub struct GameEntry {
@@ -64,6 +69,7 @@ pub struct Bootstrap {
 fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
     let counts = state.db.lock().unwrap().server_counts_by_game()?;
     Ok(state
+        .manager
         .registry
         .summaries()
         .into_iter()

@@ -24,6 +24,8 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+tokio = { version = "1", features = ["sync", "macros"] }
+sysinfo = { version = "0.37", default-features = false, features = ["disk", "system"] }
 
 [features]
 # Registers the fake `test-game` adapter so the UI can be exercised in dev.
