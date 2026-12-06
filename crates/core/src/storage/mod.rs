@@ -55,6 +55,95 @@ impl Database {
     }
 }
 
+/// A row of the `servers` index.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ServerRow {
+    pub id: String,
+    pub game_id: String,
+    pub name: String,
+    pub root_path: String,
+    pub created_at: String,
+}
+
+/// Where a running server's host can be found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeRow {
+    pub server_id: String,
+    pub host_pid: u32,
+    pub host_started_at: String,
+}
+
+impl Database {
+    pub fn insert_server(&self, r: &ServerRow) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO servers(id, game_id, name, root_path, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            rusqlite::params![r.id, r.game_id, r.name, r.root_path, r.created_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn servers(&self) -> Result<Vec<ServerRow>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, game_id, name, root_path, created_at FROM servers ORDER BY created_at")?;
+        let rows = stmt.query_map([], |r| {
+            Ok(ServerRow {
+                id: r.get(0)?,
+                game_id: r.get(1)?,
+                name: r.get(2)?,
+                root_path: r.get(3)?,
+                created_at: r.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn server(&self, id: &str) -> Result<Option<ServerRow>> {
+        Ok(self.servers()?.into_iter().find(|s| s.id == id))
+    }
+
+    pub fn rename_server(&self, id: &str, name: &str) -> Result<()> {
+        self.conn
+            .execute("UPDATE servers SET name = ?2 WHERE id = ?1", rusqlite::params![id, name])?;
+        Ok(())
+    }
+
+    /// Forget a server (files on disk are not touched here).
+    pub fn delete_server(&self, id: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM servers WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn set_runtime(&self, r: &RuntimeRow) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO runtime_state(server_id, host_pid, host_started_at, pipe_name) VALUES (?1, ?2, ?3, '')
+             ON CONFLICT(server_id) DO UPDATE SET host_pid = excluded.host_pid, host_started_at = excluded.host_started_at",
+            rusqlite::params![r.server_id, r.host_pid, r.host_started_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn clear_runtime(&self, server_id: &str) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM runtime_state WHERE server_id = ?1", [server_id])?;
+        Ok(())
+    }
+
+    pub fn runtimes(&self) -> Result<Vec<RuntimeRow>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT server_id, host_pid, host_started_at FROM runtime_state")?;
+        let rows = stmt.query_map([], |r| {
+            Ok(RuntimeRow {
+                server_id: r.get(0)?,
+                host_pid: r.get(1)?,
+                host_started_at: r.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
 fn migrate(conn: &mut Connection) -> Result<()> {
     let current: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if current > SCHEMA_VERSION {
@@ -105,6 +194,36 @@ mod tests {
         }
         let db = Database::open(&p).unwrap();
         assert_eq!(db.server_counts_by_game().unwrap(), vec![("test-game".to_string(), 2)]);
+    }
+
+    #[test]
+    fn servers_and_runtime_rows() {
+        let db = Database::open_in_memory().unwrap();
+        let row = ServerRow {
+            id: "a".into(),
+            game_id: "g".into(),
+            name: "A".into(),
+            root_path: "/a".into(),
+            created_at: "t".into(),
+        };
+        db.insert_server(&row).unwrap();
+        db.rename_server("a", "Б").unwrap();
+        assert_eq!(db.server("a").unwrap().unwrap().name, "Б");
+        db.set_runtime(&RuntimeRow {
+            server_id: "a".into(),
+            host_pid: 1,
+            host_started_at: "t".into(),
+        })
+        .unwrap();
+        db.set_runtime(&RuntimeRow {
+            server_id: "a".into(),
+            host_pid: 2,
+            host_started_at: "t2".into(),
+        })
+        .unwrap();
+        assert_eq!(db.runtimes().unwrap()[0].host_pid, 2);
+        db.delete_server("a").unwrap();
+        assert!(db.runtimes().unwrap().is_empty(), "runtime row cascades");
     }
 
     #[test]

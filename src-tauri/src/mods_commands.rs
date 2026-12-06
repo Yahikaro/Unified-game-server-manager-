@@ -18,13 +18,21 @@ fn with_env<T>(state: &AppState, f: impl FnOnce(&ModEnv) -> ugsm_core::Result<T>
     let paths = state.paths.lock().unwrap().clone();
     let db = state.db.lock().unwrap();
     let env = ModEnv {
-        registry: &state.registry,
+        registry: &state.manager.registry,
         conn: db.conn(),
         backups_dir: &paths.backups_dir,
         cache_dir: &paths.temp_dir,
         fail_after_ops: None,
     };
     f(&env).map_err(CommandError::from)
+}
+
+/// Mod files must not change under a running server, nor during its install.
+fn ensure_stopped(state: &AppState, server_id: &str) -> CmdResult<()> {
+    if state.live.is_running(server_id) || state.installs.lock().unwrap().contains_key(server_id) {
+        return Err(CommandError::new("mods_server_running", server_id));
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -44,6 +52,7 @@ pub async fn mods_plan(state: State<'_, AppState>, server_id: String, changes: V
 
 #[tauri::command]
 pub async fn mods_apply(state: State<'_, AppState>, server_id: String, changes: Vec<ModChange>) -> CmdResult<ApplyOutcome> {
+    ensure_stopped(&state, &server_id)?;
     with_env(&state, |e| service::apply(e, &server_id, &changes))
 }
 
@@ -59,6 +68,7 @@ pub async fn mods_plan_load_order(state: State<'_, AppState>, server_id: String,
 
 #[tauri::command]
 pub async fn mods_set_load_order(state: State<'_, AppState>, server_id: String, order: Vec<ModKey>) -> CmdResult<ApplyOutcome> {
+    ensure_stopped(&state, &server_id)?;
     with_env(&state, |e| service::set_load_order(e, &server_id, &order))
 }
 
@@ -69,6 +79,7 @@ pub async fn mods_history(state: State<'_, AppState>, server_id: String, limit: 
 
 #[tauri::command]
 pub async fn mods_undo(state: State<'_, AppState>, server_id: String, backup_dir: String) -> CmdResult<()> {
+    ensure_stopped(&state, &server_id)?;
     with_env(&state, |e| service::undo(e, &server_id, &PathBuf::from(&backup_dir)))
 }
 
@@ -159,6 +170,7 @@ pub async fn collection_plan_apply(state: State<'_, AppState>, id: String, serve
 
 #[tauri::command]
 pub async fn collection_apply(state: State<'_, AppState>, id: String, server_id: String) -> CmdResult<ApplyOutcome> {
+    ensure_stopped(&state, &server_id)?;
     with_env(&state, |e| service::collection_apply(e, &id, &server_id))
 }
 

@@ -41,6 +41,7 @@ export const MOD_ERROR_CODES = [
   "mods_already_installed",
   "mods_server_not_found",
   "collection_not_found",
+  "mods_server_running",
 ] as const;
 
 export const keyStr = (k: ModKey) => `${k.source}:${k.project}`;

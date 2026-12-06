@@ -10,9 +10,11 @@
 //! * [`service`] — operations on a configured server, used by the UI commands.
 
 pub mod collection;
+#[cfg(feature = "storage")]
 pub mod history;
 pub mod model;
 pub mod resolve;
+#[cfg(feature = "storage")]
 pub mod service;
 pub mod side;
 pub mod transaction;

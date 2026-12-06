@@ -54,6 +54,9 @@ impl GameAdapter for TestGame {
     fn config(&self) -> Option<&dyn ConfigSchema> {
         Some(self)
     }
+    fn installer(&self) -> Option<&dyn super::Installer> {
+        Some(self)
+    }
     fn console(&self) -> Option<&dyn ConsoleInput> {
         Some(self)
     }
@@ -73,7 +76,7 @@ impl Lifecycle for TestGame {
         let mut args = vec!["--name".to_string(), instance.name.clone()];
         args.extend(instance.config.advanced.extra_args.iter().cloned());
         Ok(LaunchSpec {
-            program: ctx.instance_root.join("fake-server"),
+            program: ctx.instance_root.join(format!("fake-server{}", std::env::consts::EXE_SUFFIX)),
             args,
             working_dir: ctx.instance_root.clone(),
             env: instance.config.advanced.env.clone(),
@@ -165,6 +168,20 @@ impl ConfigSchema for TestGame {
                 after,
             }],
             requires_backup: false,
+        })
+    }
+}
+
+impl super::Installer for TestGame {
+    fn plan(&self, _: &super::install::InstallRequest) -> crate::Result<super::install::InstallPlan> {
+        Ok(super::install::InstallPlan {
+            steps: vec![super::install::InstallStep::WriteFile {
+                path: "server.properties".into(),
+                contents: "max-players=10\nport=27000\n".into(),
+            }],
+            download_bytes: None,
+            disk_bytes: None,
+            agreements: vec![],
         })
     }
 }
