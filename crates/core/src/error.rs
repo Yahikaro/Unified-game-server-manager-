@@ -41,6 +41,14 @@ pub enum Error {
     Net(#[from] crate::net::NetError),
     #[error("invalid input for {field}: {reason}")]
     InvalidInput { field: &'static str, reason: String },
+    /// Error reported by a game adapter. `code` is a stable, game-scoped key
+    /// (e.g. `project-zomboid.parse`) used for localization.
+    #[error("{game}: {message}")]
+    Adapter {
+        game: &'static str,
+        code: &'static str,
+        message: String,
+    },
 }
 
 impl Error {
@@ -62,6 +70,7 @@ impl Error {
             #[cfg(feature = "net")]
             Error::Net(_) => "install.network",
             Error::InvalidInput { .. } => "invalid_input",
+            Error::Adapter { code, .. } => code,
         }
     }
 
