@@ -39,6 +39,11 @@ impl Live {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, LiveServer>> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
     }
+
+    /// Whether UGSM has a live host for this server (running, starting or stopping).
+    pub fn is_running(&self, server_id: &str) -> bool {
+        self.lock().contains_key(server_id)
+    }
 }
 
 /// `ugsm-host` ships next to the app executable.
