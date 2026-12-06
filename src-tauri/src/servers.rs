@@ -105,6 +105,7 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
         };
         let (tx, mut rx) = mpsc::channel::<Request>(32);
         if let Event::Hello { status, pid, .. } = &hello {
+            register_with_monitor(&app, &server_id, *pid);
             app.state::<AppState>().live.lock().insert(
                 server_id.clone(),
                 LiveServer {
@@ -160,7 +161,11 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
             }
         }
         let state = app.state::<AppState>();
-        let last = state.live.lock().remove(&server_id).map(|l| l.status);
+        let removed = state.live.lock().remove(&server_id);
+        if let Some(l) = &removed {
+            crate::monitor::unwatch_servers(&app, &[l.pid]);
+        }
+        let last = removed.map(|l| l.status);
         let _ = state.db.lock().unwrap().clear_runtime(&server_id);
         // A host that vanished while the server was active was killed.
         if last.is_some_and(|s| s != ServerStatus::Stopped && s != ServerStatus::Crashed) {
@@ -176,6 +181,31 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
             );
         }
     });
+}
+
+/// Lets the optional monitoring module track this server's process.
+fn register_with_monitor(app: &AppHandle, server_id: &str, pid: u32) {
+    if pid == 0 {
+        return;
+    }
+    let row = app
+        .state::<AppState>()
+        .db
+        .lock()
+        .unwrap()
+        .servers()
+        .ok()
+        .and_then(|rows| rows.into_iter().find(|r| r.id == server_id));
+    let (label, game) = row.map_or((server_id.to_owned(), None), |r| (r.name, Some(r.game_id)));
+    crate::monitor::watch_servers(
+        app,
+        &[ugsm_monitor_proto::WatchedProcess {
+            pid,
+            label,
+            server_id: Some(server_id.to_owned()),
+            game,
+        }],
+    );
 }
 
 /// On startup, reconnect to servers that kept running while the app was closed.

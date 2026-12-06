@@ -402,7 +402,6 @@ pub fn on_exit(app: &AppHandle) {
 /// Integration point for the server host: registers (adds or updates by pid)
 /// server processes with the module. Kept in memory and sent to every new
 /// live connection; forwarded right away if one exists. Never blocks.
-#[allow(dead_code)] // Called by the server host (not wired yet).
 pub fn watch_servers(app: &AppHandle, processes: &[WatchedProcess]) {
     let state = app.state::<MonitorState>();
     {
@@ -420,7 +419,6 @@ pub fn watch_servers(app: &AppHandle, processes: &[WatchedProcess]) {
 }
 
 /// Counterpart of [`watch_servers`] for stopped servers.
-#[allow(dead_code)] // Called by the server host (not wired yet).
 pub fn unwatch_servers(app: &AppHandle, pids: &[u32]) {
     let state = app.state::<MonitorState>();
     {
