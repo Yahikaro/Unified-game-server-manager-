@@ -74,6 +74,117 @@ export interface CommandError {
 
 export type FolderKind = "logs" | "servers" | "backups" | "config";
 
+export interface ServerView {
+  id: string;
+  game_id: string;
+  name: string;
+  root: string;
+  version: string | null;
+  variant: string | null;
+  status: ServerStatus;
+  pid: number | null;
+  installing: boolean;
+  problem: string | null;
+}
+
+export interface Variant {
+  id: string;
+  label_key: string;
+  hint_key: string;
+}
+
+export interface GameVersion {
+  id: string;
+  stable: boolean;
+}
+
+export interface VersionsView {
+  variants: Variant[];
+  versions: GameVersion[];
+}
+
+export type FieldKind =
+  | { type: "bool" }
+  | { type: "integer"; min: number; max: number; unit: string | null }
+  | { type: "text"; max_len: number; secret: boolean }
+  | { type: "choice"; options: string[] }
+  | { type: "port" }
+  | { type: "path"; directory: boolean };
+
+export interface ConfigField {
+  id: string;
+  label_key: string;
+  kind: FieldKind;
+  level: "basic" | "advanced";
+  default: unknown;
+  needs_restart: boolean;
+}
+
+export interface ConfigView {
+  fields: ConfigField[];
+  values: Record<string, unknown>;
+}
+
+export interface CreateRequest {
+  game_id: string;
+  name: string;
+  version: string | null;
+  variant: string | null;
+  config: Record<string, unknown>;
+  accepted_agreements: string[];
+  root: string | null;
+}
+
+export interface InstallPreview {
+  root: string;
+  steps: number;
+  download_bytes: number | null;
+  disk_bytes: number | null;
+  agreements: { label_key: string; url: string }[];
+  free_disk_bytes: number | null;
+  fields: ConfigField[];
+}
+
+export interface InstallProgress {
+  step: number;
+  steps: number;
+  label_key: string;
+  detail: string;
+  fraction: number | null;
+}
+
+export interface InstallEvent {
+  server_id: string;
+  progress: InstallProgress | null;
+  finished: { ok: boolean; code: string | null; message: string | null } | null;
+}
+
+export type HostEvent =
+  | { ev: "hello"; protocol: number; server_id: string; pid: number; status: ServerStatus }
+  | { ev: "output"; stream: "stdout" | "stderr"; line: string }
+  | { ev: "status"; status: ServerStatus }
+  | { ev: "stop_timeout"; waited_secs: number }
+  | { ev: "exited"; code: number | null; expected: boolean }
+  | { ev: "error"; code: string; message: string };
+
+export interface ServerEvent {
+  server_id: string;
+  event: HostEvent;
+}
+
+export interface SuggestedCommand {
+  command: string;
+  label_key: string;
+}
+
+export interface Recommendation {
+  field: string;
+  current: unknown;
+  suggested: unknown;
+  reason_key: string;
+  args: Record<string, unknown>;
+}
+
 // ---------- Monitoring add-on (crates/monitor-proto types + src-tauri monitor commands) ----------
 
 export type Capability =
@@ -181,7 +292,7 @@ export interface UpdateInfo {
 
 export type InstallStage = "download" | "verify" | "extract" | "handshake";
 
-export interface InstallProgress {
+export interface MonitorInstallProgress {
   stage: InstallStage;
   done_bytes: number;
   total_bytes: number | null;
@@ -193,7 +304,7 @@ export interface MonitorDisconnected {
 
 /** Events emitted by the backend, by name. */
 export interface MonitorEvents {
-  "monitor://install-progress": InstallProgress;
+  "monitor://install-progress": MonitorInstallProgress;
   "monitor://metrics": Snapshot;
   "monitor://disconnected": MonitorDisconnected;
 }

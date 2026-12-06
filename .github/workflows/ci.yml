@@ -39,6 +39,8 @@ jobs:
         working-directory: ui
       - run: pnpm build
         working-directory: ui
+      - name: Build ugsm-host for Tauri externalBin
+        run: node scripts/prepare-host.mjs
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --features ugsm/test-game -- -D warnings
       - run: cargo test --workspace
@@ -60,8 +62,8 @@ jobs:
           cache-dependency-path: ui/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: ui
-      - name: Core tests on Windows
-        run: cargo test -p ugsm-core
+      - name: Core and host tests on Windows
+        run: cargo test -p ugsm-core -p ugsm-host
       - name: Monitoring tests on Windows (named pipe code)
         run: cargo test -p ugsm-monitor-proto -p ugsm-monitor -p ugsm-monitor-client
       - name: Build installers

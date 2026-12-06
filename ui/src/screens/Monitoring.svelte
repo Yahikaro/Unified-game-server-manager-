@@ -49,10 +49,10 @@
   import Icon from "../components/Icon.svelte";
   import Toggle from "../components/Toggle.svelte";
   import LineChart, { type ChartSeries } from "../components/LineChart.svelte";
-  import { api, isCommandError, listen, type Unlisten } from "../lib/api";
+  import { api, isCommandError, listenMonitor, type Unlisten } from "../lib/api";
   import { formatBytes, formatCelsius, formatMemoryPair, formatPercent, formatRate } from "../lib/format";
   import { i18n, t } from "../lib/i18n.svelte";
-  import type { InstallProgress, MonitorStatus, ProcessMetrics, Snapshot, UpdateInfo } from "../lib/types";
+  import type { MonitorInstallProgress, MonitorStatus, ProcessMetrics, Snapshot, UpdateInfo } from "../lib/types";
 
   const SYS = "var(--c-ink-2)";
   const SRV = "var(--c-accent)";
@@ -65,7 +65,7 @@
   let release = $state<UpdateInfo["latest"]>(null);
   let checking = $state(false);
   let installing = $state(false);
-  let progress = $state<InstallProgress | null>(null);
+  let progress = $state<MonitorInstallProgress | null>(null);
   let updateInfo = $state<UpdateInfo | null>(null);
 
   // Live view
@@ -123,8 +123,8 @@
   async function ensureListeners() {
     if (unlisteners.length) return;
     const subs = await Promise.all([
-      listen("monitor://metrics", onMetrics),
-      listen("monitor://disconnected", (p) => {
+      listenMonitor("monitor://metrics", onMetrics),
+      listenMonitor("monitor://disconnected", (p) => {
         live = "disconnected";
         disconnectReason = p.reason;
       }),
@@ -286,7 +286,7 @@
     stopLive();
     let unlisten: Unlisten | null = null;
     try {
-      unlisten = await listen("monitor://install-progress", (p) => (progress = p));
+      unlisten = await listenMonitor("monitor://install-progress", (p) => (progress = p));
       status = await api.monitorInstall();
       updateInfo = null;
       progress = null;

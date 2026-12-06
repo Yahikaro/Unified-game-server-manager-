@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use ugsm_core::adapter::Registry;
 use ugsm_core::logging::TopicLogs;
 use ugsm_core::paths::{AppPaths, BaseDirs};
+use ugsm_core::servers::ServerManager;
 use ugsm_core::settings::Settings;
 use ugsm_core::storage::Database;
 
@@ -11,15 +14,20 @@ pub struct AppState {
     /// Paths in effect for this session. Directory changes in settings apply
     /// to new data immediately, but the log directory switches on restart.
     pub paths: Mutex<AppPaths>,
-    pub registry: Registry,
+    pub manager: ServerManager,
     pub db: Mutex<Database>,
+    /// Live connections to running servers' hosts.
+    pub live: crate::servers::Live,
+    /// Running installations, by server id, with their cancel flags.
+    pub installs: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    pub host_exe: std::path::PathBuf,
     pub logs: Arc<TopicLogs>,
     pub settings_recovered: bool,
 }
 
 pub fn build_registry() -> Registry {
-    #[allow(unused_mut)]
     let mut r = Registry::new();
+    ugsm_core::adapters::register_builtin(&mut r);
     #[cfg(feature = "test-game")]
     r.register(Arc::new(ugsm_core::adapter::test_game::TestGame::new()));
     r
