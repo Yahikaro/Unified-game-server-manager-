@@ -1243,6 +1243,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-project-zomboid"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ugsm-core",
+]
+
+[[package]]
 name = "gdk"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4776,6 +4787,7 @@ dependencies = [
 name = "ugsm"
 version = "0.1.0"
 dependencies = [
+ "game-project-zomboid",
  "rusqlite",
  "serde",
  "serde_json",
