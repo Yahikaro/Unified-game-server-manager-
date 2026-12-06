@@ -37,7 +37,7 @@
   });
 
   api
-    .maintenanceServers()
+    .listServers()
     .then((s) => (servers = s))
     .catch(() => (servers = []));
 

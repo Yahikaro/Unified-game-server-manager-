@@ -131,7 +131,7 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
     case "cancel_install":
       return undefined;
     case "list_servers":
-      return servers.map((s) => ({ ...s }));
+      return [...servers, ...maintServers].map((s) => ({ ...s }));
     case "library_catalog":
       return libraryView();
     case "refresh_catalog":
@@ -522,7 +522,7 @@ const fail = params.get("fail");
 const err = (code: string, message = code) => ({ code, message });
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
-const maintServers: ServerRef[] = params.has("empty")
+const maintServers: ServerView[] = params.has("empty")
   ? []
   : [
       {
@@ -531,12 +531,22 @@ const maintServers: ServerRef[] = params.has("empty")
         game_id: "test-game",
         status: "stopped",
         root: "C:\\Users\\you\\Documents\\UGSM Servers\\creative-island",
+        version: null,
+        variant: null,
+        pid: null,
+        installing: false,
+        problem: null,
       },
       {
         id: "srv-2",
         name: "Survival 2026",
         game_id: "test-game",
         status: "running",
+        version: null,
+        variant: null,
+        pid: 4242,
+        installing: false,
+        problem: null,
         root: "C:\\Users\\you\\Documents\\UGSM Servers\\survival-2026",
       },
     ];
@@ -629,7 +639,7 @@ const stores = new Map<string, Store>([
   ["dev1/server", { primary: null, intermediate: null, interval: null, undo: null }],
 ]);
 
-function server(id: unknown): ServerRef {
+function server(id: unknown): ServerView {
   const s = maintServers.find((x) => x.id === id);
   if (!s) throw err("server_not_found", String(id));
   return s;
@@ -736,7 +746,6 @@ function buildReport(serverId: string | null): DiagReport {
 }
 
 const maintenance: Record<string, (a: Record<string, unknown>) => unknown> = {
-  maintenance_servers: () => maintServers.map((s) => ({ ...s })),
 
   list_backups: async (a) => {
     server(a.serverId);

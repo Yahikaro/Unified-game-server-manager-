@@ -100,8 +100,6 @@
           confirmDestructive={boot.settings.behavior.confirm_destructive}
           onback={() => (view = { kind: "game", game: v.game })}
         />
-      {:else if section === "backups"}
-        <Backups />
       {:else if section === "library"}
         <Library games={boot.games.map((g) => ({ ...g, server_count: servers.list.filter((s) => s.game_id === g.id).length }))} onopen={(id) => (view = { kind: "game", game: id })} onupdate={onlibrary} />
       {:else if section === "diagnostics"}

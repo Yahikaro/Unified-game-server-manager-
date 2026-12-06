@@ -83,7 +83,6 @@ export const api = {
   serverConfig: (serverId: string) => call<ConfigView>("server_config", { serverId }),
   saveServerConfig: (serverId: string, values: Record<string, unknown>) => call<void>("save_server_config", { serverId, values }),
 
-  maintenanceServers: () => call<ServerRef[]>("maintenance_servers"),
 
   listBackups: (serverId: string) => call<TargetStatus[]>("list_backups", { serverId }),
   createBackup: (serverId: string, targetId: string) => call<SlotInfo>("create_backup", { serverId, targetId }),

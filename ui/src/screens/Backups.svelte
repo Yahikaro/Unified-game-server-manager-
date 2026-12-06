@@ -33,7 +33,7 @@
   });
 
   api
-    .maintenanceServers()
+    .listServers()
     .then((list) => {
       servers = list;
       serverId = list[0]?.id ?? null;

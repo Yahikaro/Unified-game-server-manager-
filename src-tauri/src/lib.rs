@@ -144,7 +144,6 @@ pub fn run() {
             commands::open_folder,
             commands::quit_app,
             commands::hide_to_tray,
-            maintenance::maintenance_servers,
             maintenance::list_backups,
             maintenance::create_backup,
             maintenance::verify_backup,

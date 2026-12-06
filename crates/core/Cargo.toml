@@ -35,7 +35,7 @@ tokio = { version = "1", features = ["rt", "macros", "rt-multi-thread"] }
 minisign = "0.7"
 
 [features]
-default = ["storage", "host-client", "net", "maintenance"]
+default = ["storage", "host-client", "net"]
 # SQLite database. Off for the small ugsm-host binary.
 storage = ["dep:rusqlite"]
 # Client side of the ugsm-host protocol (used by the app and tests).

@@ -43,8 +43,8 @@ fn all_servers(state: &AppState) -> CmdResult<Vec<Server>> {
     Ok(rows
         .into_iter()
         // A server of a game this build doesn't know is skipped, not an error.
-        .filter_map(|(id, name, game_id, root, status)| {
-            let adapter = state.manager.registry.get(&game_id).ok()?.clone();
+        .filter_map(|r| {
+            let adapter = state.manager.registry.get(&r.game_id).ok()?.clone();
             Some(Server {
                 status: state.live.status(&r.id),
                 root: PathBuf::from(&r.root_path),
@@ -150,11 +150,6 @@ fn with_target<T>(
 // ---------------------------------------------------------------------------
 // Servers and backups
 // ---------------------------------------------------------------------------
-
-#[tauri::command]
-pub fn maintenance_servers(state: State<'_, AppState>) -> CmdResult<Vec<ServerRef>> {
-    Ok(all_servers(&state)?.into_iter().map(|s| s.reference).collect())
-}
 
 #[tauri::command]
 pub async fn list_backups(app: AppHandle, server_id: String) -> CmdResult<Vec<backup::TargetStatus>> {

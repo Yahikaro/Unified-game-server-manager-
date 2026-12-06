@@ -310,7 +310,8 @@
       "not_installable": "this game cannot be installed on this computer.",
       "in_use": "this game still has servers. Delete them first.",
       "io": "the package file could not be written."
-    }
+    },
+    "mods_server_running": "Stop the server first: mods can't be changed while it's running or installing."
   },
   "common": {
     "close": "Close",

@@ -114,13 +114,7 @@ export type FolderKind = "logs" | "servers" | "backups" | "config";
 // Servers (minimal reference used by backups and diagnostics)
 // ---------------------------------------------------------------------------
 
-export interface ServerRef {
-  id: string;
-  name: string;
-  game_id: string;
-  status: ServerStatus;
-  root: string;
-}
+export type ServerRef = Pick<ServerView, "id" | "name" | "game_id" | "status" | "root">;
 
 // ---------------------------------------------------------------------------
 // Backups (crates/core/src/backup)

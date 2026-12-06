@@ -45,6 +45,21 @@ impl Live {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// Current status; a server without a live host is stopped.
+    pub fn status(&self, server_id: &str) -> ServerStatus {
+        self.lock().get(server_id).map_or(ServerStatus::Stopped, |l| l.status)
+    }
+
+    /// Channel to the server's host, if it is running.
+    pub fn sender(&self, server_id: &str) -> Option<mpsc::Sender<Request>> {
+        self.lock().get(server_id).map(|l| l.tx.clone())
+    }
+
+    /// Console lines of all servers as `(server_id, line)`, from now on.
+    pub fn subscribe_output(&self) -> broadcast::Receiver<(String, String)> {
+        self.1.subscribe()
+    }
+
     /// Whether UGSM has a live host for this server (running, starting or stopping).
     pub fn is_running(&self, server_id: &str) -> bool {
         self.lock().contains_key(server_id)
