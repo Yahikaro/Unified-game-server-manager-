@@ -17,6 +17,8 @@ import type {
   FixRecord,
   FolderKind,
   HistoryEntry,
+  HistoryQuery,
+  HistoryResult,
   InstallPreview,
   InstalledMods,
   LogFileInfo,
@@ -26,6 +28,9 @@ import type {
   ModSearch,
   ModSearchPage,
   ModServer,
+  ModuleConfig,
+  MonitorEvents,
+  MonitorStatus,
   Recommendation,
   RestoreReport,
   ServerRef,
@@ -36,6 +41,7 @@ import type {
   SlotInfo,
   SuggestedCommand,
   TargetStatus,
+  MonitorUpdateInfo,
   UpdateInfo,
   VerifyReport,
   VersionsView,
@@ -99,6 +105,16 @@ export const api = {
     const r = await open({ directory: true, multiple: false });
     return typeof r === "string" ? r : null;
   },
+
+  // Monitoring add-on. Nothing here starts the module except monitorStartLive.
+  monitorStatus: () => call<MonitorStatus>("monitor_status"),
+  monitorCheckUpdate: () => call<MonitorUpdateInfo>("monitor_check_update"),
+  monitorInstall: () => call<MonitorStatus>("monitor_install"),
+  monitorUninstall: (removeHistory: boolean) => call<MonitorStatus>("monitor_uninstall", { removeHistory }),
+  monitorStartLive: (intervalMs: number) => call<MonitorStatus>("monitor_start_live", { intervalMs }),
+  monitorStopLive: () => call<null>("monitor_stop_live"),
+  monitorHistory: (query: HistoryQuery) => call<HistoryResult>("monitor_history", { query }),
+  monitorConfigure: (config: ModuleConfig) => call<ModuleConfig>("monitor_configure", { config }),
 };
 
 // Server mods and collections (docs/architecture/09-modding.md).
@@ -127,6 +143,17 @@ export const modsApi = {
   collectionPlanApply: (id: string, serverId: string) => call<CollectionApplyPlan>("collection_plan_apply", { id, serverId }),
   collectionApply: (id: string, serverId: string) => call<ApplyOutcome>("collection_apply", { id, serverId }),
 };
+export type Unlisten = () => void;
+
+/** Subscribes to a backend event; resolves to a function that unsubscribes. */
+export async function listenMonitor<E extends keyof MonitorEvents>(event: E, handler: (payload: MonitorEvents[E]) => void): Promise<Unlisten> {
+  if (inTauri) {
+    const ev = await import("@tauri-apps/api/event");
+    return ev.listen<MonitorEvents[E]>(event, (e) => handler(e.payload));
+  }
+  const { devEvents } = await import("./dev-backend");
+  return devEvents.on(event, handler as (p: unknown) => void);
+}
 
 export function isCommandError(e: unknown): e is CommandError {
   return typeof e === "object" && e !== null && "code" in e && "message" in e;

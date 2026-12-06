@@ -38,9 +38,23 @@
 ← {"jsonrpc":"2.0","id":1,"result":{"module":"ugsm-monitor/1.2.0","protocol":"1.0","capabilities":["system","process","history","temperature"]}}
 ```
 
-- Методы v1: `system.snapshot`, `process.watch {pids}`, `process.unwatch`, `history.query {series, from, to, step}`, `subscribe {series, interval_ms}` → уведомления `metrics`.
+- Методы v1: `system.snapshot`, `process.watch {processes}`, `process.unwatch {pids}`, `history.query {series, from_ms, to_ms, step_ms}`, `subscribe {interval_ms}` (не чаще 1 с) → уведомления `metrics` с полным снимком, `unsubscribe`, `module.configure {background_history, history_max_mb}`, `module.shutdown`.
+- Снимок отдаёт раздельно: систему целиком, каждый наблюдаемый сервер, найденные клиенты игр и группы «серверы / клиенты / остальное».
+- Сетевой трафик отдельных процессов в модуле 0.1 не измеряется (нужен ETW): возможность `process_network` не объявляется, поля `net_*` у процессов равны `null`.
 - Версионирование: major в имени pipe и в `protocol`; minor — только добавление полей/методов. Приложение показывает «Модуль устарел, обновите», если major не совпал.
-- Контракт описан JSON Schema в `docs/protocol/monitor-v1.schema.json` и проверяется тестами с обеих сторон.
+- Контракт — крейт `ugsm-monitor-proto`. Из него генерируется JSON Schema `docs/protocol/monitor-v1.schema.json`; тест проверяет, что файл не устарел, и прогоняет примеры из `docs/protocol/examples/` через схему и типы. Сквозной тест `crates/monitor/tests/e2e_client.rs` гоняет настоящий клиент против настоящего модуля (на Windows CI — через named pipe).
+
+## Код
+
+| Крейт | Что |
+|---|---|
+| `crates/monitor-proto` | типы протокола, имя endpoint, SID пользователя |
+| `crates/monitor` | `ugsm-monitor.exe`: pipe-сервер, сэмплер (`sysinfo`), поиск клиентов игр, история 1 с / 10 с / 60 с в `history.bin` |
+| `crates/monitor-client` | клиент протокола, запуск по требованию, поиск релиза, скачивание, SHA-256 + minisign, распаковка |
+| `src-tauri/src/monitor.rs` | команды `monitor_*` для UI, события `monitor://metrics`, `watch_servers()` для хоста серверов |
+| `ui/src/screens/Monitoring.svelte` | экран мониторинга |
+
+Релиз модуля: тег `monitor-v<версия>` запускает `.github/workflows/monitor-release.yml` (нужен секрет `MONITOR_MINISIGN_KEY`).
 
 ## Установка / обновление / удаление
 

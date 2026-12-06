@@ -21,6 +21,9 @@
     undo: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
     shield: "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z",
     plus: "M12 5v14M5 12h14",
+    download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14",
+    refresh: "M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4",
+    unplug: "M8 4v4M16 4v4M6 8h12v3a6 6 0 0 1-12 0zM12 17v3M4 4l16 16",
   };
   export type IconName = keyof typeof paths;
 </script>

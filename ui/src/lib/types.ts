@@ -491,3 +491,127 @@ export interface Recommendation {
   reason_key: string;
   args: Record<string, unknown>;
 }
+
+// ---------- Monitoring add-on (crates/monitor-proto types + src-tauri monitor commands) ----------
+
+export type Capability =
+  | "system"
+  | "process"
+  | "history"
+  | "temperature"
+  | "disk_io"
+  | "network"
+  | "game_clients"
+  | "process_network";
+
+export type SensorKind = "cpu" | "gpu" | "other";
+export type ProcessKind = "server" | "client";
+
+export interface Temperature {
+  label: string;
+  kind: SensorKind;
+  celsius: number;
+}
+
+export interface SystemMetrics {
+  cpu_percent: number;
+  cpu_logical_cores: number;
+  mem_used_bytes: number;
+  mem_total_bytes: number;
+  disk_read_bps: number | null;
+  disk_write_bps: number | null;
+  net_rx_bps: number | null;
+  net_tx_bps: number | null;
+  temperatures: Temperature[];
+}
+
+export interface ProcessMetrics {
+  pid: number;
+  kind: ProcessKind;
+  label: string;
+  server_id?: string;
+  game?: string;
+  alive: boolean;
+  cpu_percent: number;
+  mem_bytes: number;
+  disk_read_bps: number;
+  disk_write_bps: number;
+  net_rx_bps: number | null;
+  net_tx_bps: number | null;
+}
+
+export interface GroupTotals {
+  cpu_percent: number;
+  mem_bytes: number;
+  disk_read_bps: number;
+  disk_write_bps: number;
+}
+
+export interface Groups {
+  servers: GroupTotals;
+  clients: GroupTotals;
+  other: GroupTotals;
+}
+
+export interface Snapshot {
+  ts_ms: number;
+  system: SystemMetrics;
+  processes: ProcessMetrics[];
+  groups: Groups;
+}
+
+export interface HistoryQuery {
+  series: string[];
+  from_ms: number;
+  to_ms: number;
+  step_ms?: number;
+}
+
+export interface HistorySeries {
+  name: string;
+  values: (number | null)[];
+}
+
+export interface HistoryResult {
+  start_ms: number;
+  step_ms: number;
+  series: HistorySeries[];
+}
+
+export interface ModuleConfig {
+  background_history?: boolean;
+  history_max_mb?: number;
+}
+
+export interface MonitorStatus {
+  installed: { version: string; path: string } | null;
+  running: boolean;
+  protocol: string | null;
+  capabilities: Capability[];
+  incompatible: boolean;
+  config: ModuleConfig | null;
+}
+
+export interface MonitorUpdateInfo {
+  latest: { version: string; size_bytes: number; published_at: string; release_url: string } | null;
+  update_available: boolean;
+}
+
+export type InstallStage = "download" | "verify" | "extract" | "handshake";
+
+export interface MonitorInstallProgress {
+  stage: InstallStage;
+  done_bytes: number;
+  total_bytes: number | null;
+}
+
+export interface MonitorDisconnected {
+  reason: string;
+}
+
+/** Events emitted by the backend, by name. */
+export interface MonitorEvents {
+  "monitor://install-progress": MonitorInstallProgress;
+  "monitor://metrics": Snapshot;
+  "monitor://disconnected": MonitorDisconnected;
+}
