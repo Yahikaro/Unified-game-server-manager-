@@ -52,6 +52,12 @@ export function t(key: string, params?: Record<string, string | number>): string
   return translate(current, key, params);
 }
 
+/** Optional text: the translation, or null when the key does not exist. */
+export function tOpt(key: string): string | null {
+  const v = lookup(dictionaries[current], key) ?? lookup(dictionaries.en, key);
+  return typeof v === "string" ? v : null;
+}
+
 export function tn(key: string, n: number): string {
   return translate(current, `${key}.${pluralCategory(current, n)}`, { n });
 }

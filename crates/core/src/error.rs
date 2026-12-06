@@ -16,6 +16,7 @@ pub enum Error {
         #[source]
         source: serde_json::Error,
     },
+    #[cfg(feature = "storage")]
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
     #[error("database schema version {found} is newer than this application supports ({supported})")]
@@ -30,6 +31,14 @@ pub enum Error {
     /// (`errors.<code>`), e.g. `backup_no_space`, `restore_server_running`.
     #[error("{code}: {detail}")]
     Op { code: &'static str, detail: String },
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Install(#[from] crate::install::InstallError),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Net(#[from] crate::net::NetError),
+    #[error("invalid input for {field}: {reason}")]
+    InvalidInput { field: &'static str, reason: String },
 }
 
 impl Error {
@@ -38,11 +47,17 @@ impl Error {
         match self {
             Error::Io { .. } => "io",
             Error::Json { .. } => "json",
+            #[cfg(feature = "storage")]
             Error::Db(_) => "db",
             Error::DbTooNew { .. } => "db_too_new",
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            #[cfg(feature = "net")]
+            Error::Install(e) => e.code(),
+            #[cfg(feature = "net")]
+            Error::Net(_) => "install.network",
+            Error::InvalidInput { .. } => "invalid_input",
             Error::Op { code, .. } => code,
         }
     }
@@ -54,7 +69,7 @@ impl Error {
         }
     }
 
-    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+    pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         Error::Io {
             path: path.into(),
             source,
