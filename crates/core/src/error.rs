@@ -39,6 +39,14 @@ pub enum Error {
     /// (`errors.<code>`), e.g. `valheim.password_too_short`.
     #[error("{code}: {detail}")]
     Op { code: &'static str, detail: String },
+    /// Error reported by a game adapter. `code` is a stable, game-scoped key
+    /// (e.g. `project-zomboid.parse`) used for localization.
+    #[error("{game}: {message}")]
+    Adapter {
+        game: &'static str,
+        code: &'static str,
+        message: String,
+    },
 }
 
 impl Error {
@@ -59,6 +67,7 @@ impl Error {
             Error::Net(_) => "install.network",
             Error::InvalidInput { .. } => "invalid_input",
             Error::Op { code, .. } => code,
+            Error::Adapter { code, .. } => code,
         }
     }
 

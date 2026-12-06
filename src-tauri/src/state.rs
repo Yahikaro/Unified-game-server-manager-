@@ -28,6 +28,7 @@ pub struct AppState {
 pub fn build_registry() -> Registry {
     let mut r = Registry::new();
     ugsm_core::adapters::register_builtin(&mut r);
+    r.register(Arc::new(game_project_zomboid::ProjectZomboid::new()));
     #[cfg(feature = "test-game")]
     r.register(Arc::new(ugsm_core::adapter::test_game::TestGame::new()));
     r
