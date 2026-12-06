@@ -111,3 +111,8 @@ pub enum ClientDelivery { Automatic, Manual, Unknown }
 - **Вкл/выкл** — переименование в `.jar.disabled`.
 - **Пиратка.** `online-mode=false` на моды не влияет: Modrinth и лоадеры от режима авторизации не зависят, проверять там нечего. Защиту аккаунтов в оффлайн-режиме по-прежнему советует `advisor` (плагин/мод авторизации).
 - **Тесты** идут на записанных ответах живого API (`modrinth/fixtures/README.md`). Облако до `api.modrinth.com` не достаёт, поэтому установка из живого Modrinth целиком проверяется только на ПК.
+
+### Адаптеры, которые уже подключены
+
+- **Project Zomboid** (Steam Workshop + локальные моды, порядок загрузки): `crates/game-project-zomboid/src/core_mods.rs`, подробности в [docs/adapters/project-zomboid.md](../adapters/project-zomboid.md#моды-бэкапы-и-диагностика-через-ядро). Меняет только `Mods=`/`WorkshopItems=`/`Map=` в ini сервера; файлы модов качает сам сервер при запуске.
+

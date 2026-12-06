@@ -3,6 +3,7 @@
 
 mod commands;
 mod i18n;
+mod maintenance;
 mod mods_commands;
 mod servers;
 mod state;
@@ -70,7 +71,7 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
     }
 
     let db = Database::open(&paths.database_file())?;
-    let registry = state::build_registry();
+    let registry = state::build_registry(&paths);
     // Finish mod changes interrupted by a crash or power loss: roll them back.
     {
         let env = ugsm_core::mods::service::ModEnv {
@@ -135,6 +136,19 @@ pub fn run() {
             commands::open_folder,
             commands::quit_app,
             commands::hide_to_tray,
+            maintenance::maintenance_servers,
+            maintenance::list_backups,
+            maintenance::create_backup,
+            maintenance::verify_backup,
+            maintenance::restore_backup,
+            maintenance::undo_restore,
+            maintenance::finalize_restore,
+            maintenance::set_backup_schedule,
+            maintenance::open_backup_folder,
+            maintenance::run_diagnostics,
+            maintenance::apply_fix,
+            maintenance::undo_fix,
+            maintenance::list_fixes,
             mods_commands::mods_servers,
             mods_commands::mods_installed,
             mods_commands::mods_search,
@@ -173,6 +187,7 @@ pub fn run() {
         .setup(move |app| {
             tray::create(app.handle(), lang)?;
             servers::reattach_all(app.handle().clone());
+            maintenance::start_background(app.handle());
             if !start_minimized {
                 show_main_window(app.handle());
             }

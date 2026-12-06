@@ -15,13 +15,15 @@ time.workspace = true
 rusqlite = { workspace = true, optional = true }
 bitflags.workspace = true
 dirs.workspace = true
+zip.workspace = true
 sha2.workspace = true
+fs4.workspace = true
+sysinfo.workspace = true
 hex.workspace = true
 tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync", "rt-multi-thread"], optional = true }
 reqwest = { version = "0.13", features = ["stream"], optional = true }
 futures-util = { version = "0.3", default-features = false, optional = true }
 sha1 = { version = "0.11", optional = true }
-zip = { version = "9", default-features = false, features = ["deflate"], optional = true }
 flate2 = { version = "1", optional = true }
 tar = { version = "0.4", optional = true }
 
@@ -36,6 +38,6 @@ storage = ["dep:rusqlite"]
 # Client side of the ugsm-host protocol (used by the app and tests).
 host-client = ["dep:tokio"]
 # Downloads, caches, runtimes, SteamCMD and game installation.
-net = ["dep:tokio", "dep:reqwest", "dep:futures-util", "dep:sha1", "dep:zip", "dep:flate2", "dep:tar"]
+net = ["dep:tokio", "dep:reqwest", "dep:futures-util", "dep:sha1", "dep:flate2", "dep:tar"]
 # Registers the fake `test-game` adapter. For development builds only.
 test-game = []

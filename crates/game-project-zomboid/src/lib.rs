@@ -15,6 +15,8 @@
 
 pub mod backup;
 pub mod core_adapter;
+mod core_maintenance;
+mod core_mods;
 pub mod descriptor;
 pub mod diagnostics;
 pub mod error;
@@ -30,6 +32,7 @@ pub mod schema;
 pub mod steamcmd;
 pub mod vdf;
 pub mod version;
+pub mod workshop;
 
 pub use core_adapter::ProjectZomboid;
 pub use error::{Error, Result};

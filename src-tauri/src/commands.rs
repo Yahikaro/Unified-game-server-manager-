@@ -20,10 +20,7 @@ pub struct CommandError {
 
 impl CommandError {
     pub fn new(code: &str, message: impl ToString) -> Self {
-        Self {
-            code: code.into(),
-            message: message.to_string(),
-        }
+        err(code, message)
     }
 }
 
@@ -35,6 +32,12 @@ impl From<ugsm_core::Error> for CommandError {
             code: e.code().into(),
             message: e.to_string(),
         }
+    }
+}
+
+impl From<rusqlite::Error> for CommandError {
+    fn from(e: rusqlite::Error) -> Self {
+        ugsm_core::Error::from(e).into()
     }
 }
 

@@ -3,6 +3,7 @@
 // used instead, so screens can be built and reviewed in the cloud.
 
 import type {
+  AppliedFix,
   ApplyOutcome,
   ApplyPlan,
   Bootstrap,
@@ -12,6 +13,8 @@ import type {
   CommandError,
   ConfigView,
   CreateRequest,
+  DiagReport,
+  FixRecord,
   FolderKind,
   HistoryEntry,
   InstallPreview,
@@ -24,11 +27,17 @@ import type {
   ModSearchPage,
   ModServer,
   Recommendation,
+  RestoreReport,
+  ServerRef,
   ServerView,
   Settings,
   SettingsSaved,
+  Slot,
+  SlotInfo,
   SuggestedCommand,
+  TargetStatus,
   UpdateInfo,
+  VerifyReport,
   VersionsView,
 } from "./types";
 
@@ -65,6 +74,25 @@ export const api = {
     call<Recommendation[]>("config_advice", { gameId, variant, values }),
   serverConfig: (serverId: string) => call<ConfigView>("server_config", { serverId }),
   saveServerConfig: (serverId: string, values: Record<string, unknown>) => call<void>("save_server_config", { serverId, values }),
+
+  maintenanceServers: () => call<ServerRef[]>("maintenance_servers"),
+
+  listBackups: (serverId: string) => call<TargetStatus[]>("list_backups", { serverId }),
+  createBackup: (serverId: string, targetId: string) => call<SlotInfo>("create_backup", { serverId, targetId }),
+  verifyBackup: (serverId: string, targetId: string, slot: Slot) =>
+    call<VerifyReport>("verify_backup", { serverId, targetId, slot }),
+  restoreBackup: (serverId: string, targetId: string, slot: Slot) =>
+    call<RestoreReport>("restore_backup", { serverId, targetId, slot }),
+  undoRestore: (serverId: string, targetId: string) => call<void>("undo_restore", { serverId, targetId }),
+  finalizeRestore: (serverId: string, targetId: string) => call<void>("finalize_restore", { serverId, targetId }),
+  setBackupSchedule: (serverId: string, targetId: string, intervalMinutes: number | null) =>
+    call<void>("set_backup_schedule", { serverId, targetId, intervalMinutes }),
+  openBackupFolder: (serverId: string, targetId: string) => call<void>("open_backup_folder", { serverId, targetId }),
+
+  runDiagnostics: (serverId: string | null) => call<DiagReport>("run_diagnostics", { serverId }),
+  applyFix: (serverId: string | null, findingId: string) => call<AppliedFix>("apply_fix", { serverId, findingId }),
+  undoFix: (serverId: string | null, recordId: string) => call<void>("undo_fix", { serverId, recordId }),
+  listFixes: (serverId: string | null) => call<FixRecord[]>("list_fixes", { serverId }),
   pickFolder: async (): Promise<string | null> => {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");

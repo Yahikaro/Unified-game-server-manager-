@@ -9,7 +9,7 @@
   import SideBadge from "./SideBadge.svelte";
   import { modsApi } from "../../lib/api";
   import { i18n, t, tn } from "../../lib/i18n.svelte";
-  import { errorMessage, keyStr, sourceName, toKey, type ReviewRequest } from "../../lib/mods";
+  import { errorMessage, keyStr, parseWorkshopRef, sourceName, toKey, type ReviewRequest } from "../../lib/mods";
   import type { InstalledMod, InstalledMods, ModChange, ModServer, UpdateInfo } from "../../lib/types";
 
   let { server, refresh, onreview }: { server: ModServer; refresh: number; onreview: (r: ReviewRequest) => void } = $props();
@@ -73,6 +73,21 @@
       list.map((u) => ({ op: "update" as const, key: u.key, to: u.latest.ref.version })),
     );
 
+  // Adding by Workshop link or id (games whose adapter offers `steam-workshop`, e.g. Project Zomboid).
+  const workshop = $derived(server.sources.includes("steam-workshop"));
+  let wsInput = $state("");
+  let wsInvalid = $state(false);
+  function addWorkshop(e: SubmitEvent) {
+    e.preventDefault();
+    const item = parseWorkshopRef(wsInput);
+    wsInvalid = item === null;
+    if (item === null) return;
+    review(t("mods.workshop.review_add", { item }), [
+      { op: "install", ref: { source: "steam-workshop", project: item, version: null } },
+    ]);
+    wsInput = "";
+  }
+
   const sides = ["server", "both", "client", "unknown"] as const;
 </script>
 
@@ -87,6 +102,33 @@
     {#if data.issues.length}
       <Panel title={t("mods.installed.issues_title")}>
         <div class="pad"><IssueList issues={data.issues} /></div>
+      </Panel>
+    {/if}
+
+    {#if workshop}
+      <Panel title={t("mods.workshop.add_title")}>
+        <form class="pad add" onsubmit={addWorkshop}>
+          <label for="ws-ref">{t("mods.workshop.add_label")}</label>
+          <div class="row">
+            <input
+              id="ws-ref"
+              class="input mono"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={t("mods.workshop.add_placeholder")}
+              bind:value={wsInput}
+              oninput={() => (wsInvalid = false)}
+              aria-invalid={wsInvalid}
+              aria-describedby="ws-hint"
+            />
+            <button class="btn sm primary" type="submit" disabled={!wsInput.trim()}><ModIcon name="download" />{t("mods.workshop.add_button")}</button>
+          </div>
+          <p id="ws-hint" class="hint" class:bad={wsInvalid} role={wsInvalid ? "alert" : undefined}>
+            {wsInvalid ? t("mods.workshop.add_invalid") : t("mods.workshop.add_hint")}
+          </p>
+        </form>
       </Panel>
     {/if}
 
@@ -165,6 +207,35 @@
 {/if}
 
 <style>
+  .add {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .add label {
+    font-weight: 600;
+  }
+
+  .add .row {
+    display: flex;
+    gap: var(--s-3);
+    align-items: center;
+  }
+
+  .add .input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .add .hint {
+    margin: 0;
+    color: var(--c-text-3);
+  }
+
+  .add .hint.bad {
+    color: var(--c-fail);
+  }
+
   .stack {
     display: grid;
     gap: var(--s-4);

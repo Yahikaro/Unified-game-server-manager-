@@ -49,6 +49,10 @@ pub enum Error {
         code: &'static str,
         message: String,
     },
+    /// A failed operation with its own localized explanation
+    /// (`errors.<code>`), e.g. `backup_no_space`, `restore_server_running`.
+    #[error("{code}: {detail}")]
+    Op { code: &'static str, detail: String },
 }
 
 impl Error {
@@ -71,6 +75,14 @@ impl Error {
             Error::Net(_) => "install.network",
             Error::InvalidInput { .. } => "invalid_input",
             Error::Adapter { code, .. } => code,
+            Error::Op { code, .. } => code,
+        }
+    }
+
+    pub fn op(code: &'static str, detail: impl Into<String>) -> Self {
+        Error::Op {
+            code,
+            detail: detail.into(),
         }
     }
 

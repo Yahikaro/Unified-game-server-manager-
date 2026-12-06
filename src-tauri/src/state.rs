@@ -25,10 +25,14 @@ pub struct AppState {
     pub settings_recovered: bool,
 }
 
-pub fn build_registry() -> Registry {
+pub fn build_registry(paths: &AppPaths) -> Registry {
     let mut r = Registry::new();
     ugsm_core::adapters::register_builtin(&mut r);
-    r.register(Arc::new(game_project_zomboid::ProjectZomboid::new()));
+    // Workshop downloads use the shared SteamCMD the installer keeps in `<runtimes>/steamcmd`.
+    let workshop = game_project_zomboid::workshop::SystemWorkshop::new(paths.runtimes_dir.join("steamcmd"));
+    r.register(Arc::new(game_project_zomboid::ProjectZomboid::with_workshop(Arc::new(
+        workshop,
+    ))));
     #[cfg(feature = "test-game")]
     r.register(Arc::new(ugsm_core::adapter::test_game::TestGame::new()));
     r

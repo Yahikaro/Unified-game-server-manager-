@@ -3,6 +3,7 @@
   import Library from "./screens/Library.svelte";
   import Upcoming from "./screens/Upcoming.svelte";
   import Diagnostics from "./screens/Diagnostics.svelte";
+  import Backups from "./screens/Backups.svelte";
   import SettingsScreen from "./screens/Settings.svelte";
   import Mods from "./screens/Mods.svelte";
   import GameServers from "./screens/GameServers.svelte";
@@ -66,7 +67,9 @@
       {#if boot.settings_recovered}
         <p class="banner" role="alert">{t("settings.recovered")}</p>
       {/if}
-      {#if section === "mods"}
+      {#if section === "backups"}
+        <Backups />
+      {:else if section === "mods"}
         <Mods />
       {:else if section === "library" && view?.kind === "game" && viewGame}
         {@const g = viewGame}
@@ -94,7 +97,7 @@
       {:else if section === "settings"}
         <SettingsScreen settings={boot.settings} paths={boot.paths} version={boot.version} {onsaved} />
       {:else}
-        <Upcoming {section} />
+        <Upcoming section={section as "mods" | "monitoring"} />
       {/if}
     </main>
   </div>

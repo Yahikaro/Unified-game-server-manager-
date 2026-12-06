@@ -262,9 +262,8 @@ pub struct InstallPreview {
 fn free_space(path: &std::path::Path) -> Option<u64> {
     // Walk up to an existing ancestor and find its disk.
     let existing = path.ancestors().find(|p| p.exists())?;
-    let disks = sysinfo::Disks::new_with_refreshed_list();
+    let disks = sysinfo::Disks::new_with_refreshed_list().ok()?;
     disks
-        .list()
         .iter()
         .filter(|d| existing.starts_with(d.mount_point()))
         .max_by_key(|d| d.mount_point().as_os_str().len())
@@ -444,11 +443,12 @@ pub fn console_commands(
 
 fn system_info() -> ugsm_core::adapter::advisor::SystemInfo {
     use sysinfo::{MemoryRefreshKind, RefreshKind, System};
-    let sys = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()));
+    let total = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()))
+        .map_or(0, |sys| sys.total_memory());
     ugsm_core::adapter::advisor::SystemInfo {
-        total_ram_mb: sys.total_memory() / (1024 * 1024),
+        total_ram_mb: total / (1024 * 1024),
         logical_cpus: std::thread::available_parallelism().map_or(1, |n| n.get() as u32),
-        physical_cpus: System::physical_core_count().map(|n| n as u32),
+        physical_cpus: System::physical_core_count().ok().map(|n| n as u32),
     }
 }
 

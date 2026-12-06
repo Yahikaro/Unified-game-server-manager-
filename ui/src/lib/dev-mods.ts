@@ -85,22 +85,24 @@ const catalog: CatalogEntry[] = [
   { source: "modrinth", project: "l6YH9Als", name: "spark", slug: "spark-fabric", latest: "1.10.124", side: "server", delivery: "not_needed", deps: [req("modrinth", "P7dR8mSH")] },
   { source: "modrinth", project: "fQEb0iXm", name: "Krypton", slug: "krypton", latest: "0.2.8", side: "server", delivery: "not_needed", deps: [] },
   { source: "modrinth", project: "LNytGWDc", name: "Create", slug: "create", latest: "0.5.1-j", side: "both", delivery: "manual", deps: [] },
-  { source: "steam-workshop", project: "2169435993", name: "Mod Options", slug: "", latest: "2024-03-11", side: "both", delivery: "automatic", deps: [], pzId: "modoptions" },
-  { source: "steam-workshop", project: "2297098490", name: "Arsenal(26) GunFighter", slug: "", latest: "2024-11-02", side: "both", delivery: "automatic", deps: [], pzId: "GunFighter_Mod" },
+  // Project Zomboid: keys are `<workshop item>/<Mod ID>` like the real adapter.
+  { source: "steam-workshop", project: "2169435993/modoptions", name: "Mod Options", slug: "", latest: "1.6", side: "both", delivery: "automatic", deps: [], pzId: "modoptions" },
+  { source: "steam-workshop", project: "2297098490/GunFighter_Mod", name: "Arsenal(26) GunFighter", slug: "", latest: "2.1", side: "both", delivery: "automatic", deps: [], pzId: "GunFighter_Mod" },
   {
     source: "steam-workshop",
-    project: "2200148440",
+    project: "2200148440/Brita",
     name: "Brita's Weapon Pack",
     slug: "",
-    latest: "2024-08-19",
+    latest: "3.0",
     side: "both",
     delivery: "automatic",
-    deps: [req("steam-workshop", "2297098490")],
-    load_after: ["2297098490"],
+    deps: [req("steam-workshop", "2297098490/GunFighter_Mod")],
+    load_after: ["2297098490/GunFighter_Mod"],
     pzId: "Brita",
   },
-  { source: "steam-workshop", project: "2875848298", name: "Common Sense", slug: "", latest: "2024-10-27", side: "both", delivery: "automatic", deps: [], pzId: "CommonSense" },
-  { source: "steam-workshop", project: "2313387159", name: "Better Sorting", slug: "", latest: "2023-12-05", side: "both", delivery: "automatic", deps: [], pzId: "BetterSorting" },
+  { source: "steam-workshop", project: "2875848298/CommonSense", name: "Common Sense", slug: "", latest: "1.2", side: "both", delivery: "automatic", deps: [], pzId: "CommonSense" },
+  { source: "steam-workshop", project: "2313387159/BetterSorting", name: "Better Sorting", slug: "", latest: "1.0", side: "both", delivery: "automatic", deps: [], pzId: "BetterSorting" },
+  { source: "steam-workshop", project: "3619862853/ZombieBuddy", name: "ZombieBuddy (Java mod loader)", slug: "", latest: "0.9", side: "both", delivery: "manual", deps: [], pzId: "ZombieBuddy" },
 ];
 
 const findCat = (k: ModKey) => catalog.find((c) => c.source === k.source && c.project === k.project);
@@ -108,7 +110,6 @@ const nameOf = (k: ModKey, mods: InstalledMod[] = []) =>
   mods.find((m) => keyOf(m) === keyOf(k))?.display_name ?? findCat(k)?.name ?? k.project;
 
 function fileFor(c: CatalogEntry, label: string): string {
-  if (c.source === "steam-workshop") return `steamapps/workshop/content/108600/${c.project}/mods/${c.pzId}/mod.info`;
   return `mods/${c.slug}-${label}.jar`;
 }
 
@@ -118,11 +119,13 @@ const versionLabels = new Map<string, string>();
 function fromCatalog(c: CatalogEntry, label = c.latest, enabled = true): InstalledMod {
   versionLabels.set(hex(c.project + label, 8), label);
   const path = fileFor(c, label) + (enabled || c.source !== "modrinth" ? "" : ".disabled");
+  // Workshop mods: UGSM writes only the server ini, the server downloads the files itself.
+  const files = c.source === "steam-workshop" ? [] : [{ path, sha256: hex(path), size: 40_000 + (parseInt(hex(path, 4), 16) % 900_000) }];
   return {
     ref: { source: c.source, project: c.project, version: hex(c.project + label, 8) },
     display_name: c.name,
     version_label: label,
-    files: [{ path, sha256: hex(path), size: 40_000 + (parseInt(hex(path, 4), 16) % 900_000) }],
+    files,
     side: c.side,
     client_delivery: c.delivery,
     enabled,
@@ -153,7 +156,7 @@ function initServers(): DevServer[] {
     load_after: [],
     load_before: [],
   };
-  const sorting = { ...fromCatalog(cat("2313387159")), origin: "found_on_disk" as const };
+  const sorting = { ...fromCatalog(cat("2313387159/BetterSorting")), origin: "found_on_disk" as const };
   return [
     {
       info: {
@@ -184,15 +187,16 @@ function initServers(): DevServer[] {
         game_id: "project-zomboid",
         mods_supported: true,
         load_order_supported: true,
-        sources: ["steam-workshop"],
+        sources: ["steam-workshop", "local"],
       },
-      game_version: "41.78.16",
+      game_version: "42.22.2",
       loader: null,
       mods: [
-        fromCatalog(cat("2169435993")),
-        fromCatalog(cat("2297098490"), "2024-09-14"),
-        fromCatalog(cat("2200148440")),
-        fromCatalog(cat("2875848298")),
+        fromCatalog(cat("3619862853/ZombieBuddy")),
+        fromCatalog(cat("2169435993/modoptions")),
+        fromCatalog(cat("2297098490/GunFighter_Mod"), "2.0"),
+        fromCatalog(cat("2200148440/Brita")),
+        fromCatalog(cat("2875848298/CommonSense")),
         sorting,
       ],
     },
@@ -266,14 +270,15 @@ function analyze(s: DevServer, mods: InstalledMod[]): ModIssue[] {
 
 // ---- planning ----
 
-const iniPath = "Zomboid/Server/servertest.ini";
+const iniPath = "data/Server/ugsm.ini";
 
 function pzIni(mods: InstalledMod[]): string {
   const on = mods.filter((m) => m.enabled);
+  const items = [...new Set(mods.map((m) => m.ref.project.split("/")[0]))];
   return [
-    `Mods=${on.map((m) => findCat(m.ref)?.pzId ?? m.ref.project).join(";")}`,
-    `WorkshopItems=${on.map((m) => m.ref.project).join(";")}`,
-  ].join("\n");
+    `Mods=${on.map((m) => findCat(m.ref)?.pzId ?? m.ref.project.split("/")[1]).join(";")}`,
+    `WorkshopItems=${items.join(";")}`,
+  ].join("\r\n");
 }
 
 function plan(s: DevServer, changes: ModChange[]): ApplyPlan {
@@ -282,20 +287,36 @@ function plan(s: DevServer, changes: ModChange[]): ApplyPlan {
   const pz = s.info.game_id === "project-zomboid";
   const idx = (k: ModKey) => result.findIndex((m) => keyOf(m) === keyOf(k));
 
+  const extra: ModIssue[] = [];
   const queue = [...changes];
   for (let q = 0; q < queue.length; q++) {
     const ch = queue[q];
     if (ch.op === "install") {
-      const c = findCat(ch.ref) ?? err("mods_source_missing", ch.ref.project);
-      const i = idx(ch.ref);
+      // A bare Workshop item id, like the real adapter accepts.
+      const byItem = pz && !ch.ref.project.includes("/") ? catalog.find((c) => c.project.startsWith(`${ch.ref.project}/`)) : undefined;
+      if (pz && !ch.ref.project.includes("/") && !byItem) {
+        extra.push({
+          level: "error",
+          code: "pz.workshop_download_failed",
+          params: { item: ch.ref.project, error: "ERROR! Download item " + ch.ref.project + " failed (Failure)." },
+        });
+        continue;
+      }
+      const c = byItem ?? findCat(ch.ref) ?? err("mods_source_missing", ch.ref.project);
+      if (pz) extra.push({ level: "info", code: "pz.downloads_on_start", params: {} });
+      const i = idx({ source: c.source, project: c.project });
       if (i >= 0) {
-        queue.push({ op: "update", key: ch.ref, to: ch.ref.version });
+        queue.push({ op: "update", key: { source: c.source, project: c.project }, to: ch.ref.version });
         continue;
       }
       const m = fromCatalog(c, (ch.ref.version && versionLabels.get(ch.ref.version)) || c.latest);
       result.push(m);
       if (!pz) ops.push({ op: "put", from: `cache/modrinth/${m.files[0].sha256.slice(0, 2)}/${m.files[0].path.slice(5)}`, to: m.files[0].path, sha256: m.files[0].sha256 });
     } else if (ch.op === "update") {
+      if (pz) {
+        extra.push({ level: "info", code: "pz.updates_on_restart", params: { mod: nameOf(ch.key, result) } });
+        continue;
+      }
       const i = idx(ch.key);
       const c = findCat(ch.key);
       if (i < 0 || !c) continue;
@@ -325,8 +346,8 @@ function plan(s: DevServer, changes: ModChange[]): ApplyPlan {
       m.enabled = ch.enabled;
     }
   }
-  if (pz && changes.length) ops.push({ op: "write_text", path: iniPath, contents: pzIni(result) });
-  return { ops, result, issues: analyze(s, result) };
+  if (pz && pzIni(result) !== pzIni(s.mods)) ops.push({ op: "write_text", path: iniPath, contents: pzIni(result) });
+  return { ops, result, issues: [...extra, ...analyze(s, result)] };
 }
 
 function reorder(mods: InstalledMod[], order: ModKey[]): InstalledMod[] {
@@ -520,9 +541,9 @@ function seedCollections() {
     newCollection(
       "Knox base",
       "project-zomboid",
-      "41.78.16",
+      "42.22.2",
       null,
-      ["2169435993", "2297098490", "2200148440", "2875848298"].map((p) => fromCatalog(cat(p))),
+      ["2169435993/modoptions", "2297098490/GunFighter_Mod", "2200148440/Brita", "2875848298/CommonSense"].map((p) => fromCatalog(cat(p))),
       true,
       days(12),
     ),
