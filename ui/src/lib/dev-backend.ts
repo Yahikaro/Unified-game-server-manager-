@@ -585,7 +585,7 @@ function slot(s: Slot, minutesAgo: number, extra: Partial<SlotInfo> = {}): SlotI
 
 const stores = new Map<string, Store>([
   [
-    "srv-1/world",
+    "dev2/world",
     {
       primary: slot("primary", 42),
       intermediate: slot("intermediate", 102, { archive_bytes: 146_200_000, verified_at: null }),
@@ -594,7 +594,7 @@ const stores = new Map<string, Store>([
     },
   ],
   [
-    "srv-1/server",
+    "dev2/server",
     {
       primary: slot("primary", 60 * 26, {
         reason: { kind: "before_change", change: "mods" },
@@ -608,7 +608,7 @@ const stores = new Map<string, Store>([
     },
   ],
   [
-    "srv-2/world",
+    "dev1/world",
     {
       primary: slot("primary", 18, {
         strategy: "stable_snapshot",
@@ -626,7 +626,7 @@ const stores = new Map<string, Store>([
       undo: null,
     },
   ],
-  ["srv-2/server", { primary: null, intermediate: null, interval: null, undo: null }],
+  ["dev1/server", { primary: null, intermediate: null, interval: null, undo: null }],
 ]);
 
 function server(id: unknown): ServerRef {
@@ -661,8 +661,8 @@ const appFindings: Finding[] = [
   },
 ];
 
-function serverFindings(s: ServerRef): Finding[] {
-  if (s.id === "srv-1") {
+function serverFindings(s: ServerView): Finding[] {
+  if (s.id === "dev2") {
     return [
       {
         id: "readonly_files",

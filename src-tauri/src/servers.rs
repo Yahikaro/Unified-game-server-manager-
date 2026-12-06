@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tokio::sync::mpsc;
+use tokio::sync::{broadcast, mpsc};
 use ugsm_core::adapter::config::ConfigField;
 use ugsm_core::adapter::lifecycle::ServerStatus;
 use ugsm_core::adapter::versions::{GameVersion, Variant};
@@ -32,8 +32,13 @@ struct LiveServer {
     tx: mpsc::Sender<Request>,
 }
 
-#[derive(Default)]
-pub struct Live(Mutex<HashMap<String, LiveServer>>);
+pub struct Live(Mutex<HashMap<String, LiveServer>>, broadcast::Sender<(String, String)>);
+
+impl Default for Live {
+    fn default() -> Self {
+        Self(Mutex::default(), broadcast::channel(1024).0)
+    }
+}
 
 impl Live {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, LiveServer>> {
@@ -134,6 +139,10 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
                             && let Some(l) = app.state::<AppState>().live.lock().get_mut(&server_id)
                         {
                             l.status = *status;
+                        }
+                        if let Event::Output { line, .. } = &ev {
+                            // Nobody listening is the normal case.
+                            let _ = app.state::<AppState>().live.1.send((server_id.clone(), line.clone()));
                         }
                         if let Event::Exited { code, expected } = &ev {
                             let level_crash = !expected;

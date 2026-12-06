@@ -6,81 +6,104 @@ use crate::commands::{CmdResult, CommandError};
 use crate::state::AppState;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt as _;
 use ugsm_core::adapter::{GameAdapter, ServerStatus};
 use ugsm_core::backup::{self, BackupContext, BeforeChange, Reason, Slot};
 use ugsm_core::diagnostics::{self, DiagContext, Fix, FixRecord, Report, ServerCtx, SystemProbes};
+use ugsm_core::host_protocol::Request;
 use ugsm_core::instance::{InstanceManifest, MANIFEST_DIR};
 
 /// How long a "before restore" copy is kept if the user never decides.
 const RESTORE_UNDO_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 const SCHEDULER_TICK: Duration = Duration::from_secs(60);
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ServerRef {
-    id: String,
-    name: String,
-    game_id: String,
-    status: ServerStatus,
-    root: String,
-}
-
 /// A server as found in the index, with what the commands need.
 struct Server {
-    reference: ServerRef,
+    id: String,
+    name: String,
     root: PathBuf,
+    status: ServerStatus,
     adapter: Arc<dyn GameAdapter>,
 }
 
 impl Server {
     fn running(&self) -> bool {
-        self.reference.status.is_active()
+        self.status.is_active()
     }
     fn manifest(&self) -> CmdResult<InstanceManifest> {
         Ok(InstanceManifest::load(&self.root)?)
     }
 }
 
-fn parse_status(s: &str) -> ServerStatus {
-    serde_json::from_value(serde_json::Value::String(s.to_owned())).unwrap_or(ServerStatus::Stopped)
-}
-
 fn all_servers(state: &AppState) -> CmdResult<Vec<Server>> {
-    let rows: Vec<(String, String, String, String, String)> = {
-        let db = state.db.lock().unwrap();
-        let mut stmt = db
-            .conn()
-            .prepare("SELECT id, name, game_id, root_path, last_seen_status FROM servers ORDER BY name")?;
-        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?;
-        rows.collect::<Result<_, _>>()?
-    };
+    let rows = state.db.lock().unwrap().servers()?;
     Ok(rows
         .into_iter()
         // A server of a game this build doesn't know is skipped, not an error.
         .filter_map(|(id, name, game_id, root, status)| {
             let adapter = state.manager.registry.get(&game_id).ok()?.clone();
             Some(Server {
-                root: PathBuf::from(&root),
+                status: state.live.status(&r.id),
+                root: PathBuf::from(&r.root_path),
+                id: r.id,
+                name: r.name,
                 adapter,
-                reference: ServerRef {
-                    id,
-                    name,
-                    game_id,
-                    status: parse_status(&status),
-                    root,
-                },
             })
         })
         .collect())
 }
 
+/// Console link to a running server, used by save-freeze backups.
+struct HostLink {
+    tx: tokio::sync::mpsc::Sender<Request>,
+    rx: Mutex<tokio::sync::broadcast::Receiver<(String, String)>>,
+    server_id: String,
+}
+
+impl HostLink {
+    fn new(state: &AppState, server_id: &str) -> Option<Self> {
+        let tx = state.live.sender(server_id)?;
+        Some(Self {
+            tx,
+            // Subscribed before the first command, so a fast reply is not missed.
+            rx: Mutex::new(state.live.subscribe_output()),
+            server_id: server_id.to_owned(),
+        })
+    }
+}
+
+impl backup::LiveServer for HostLink {
+    fn send_command(&self, command: &str) -> ugsm_core::Result<()> {
+        self.tx
+            .blocking_send(Request::Stdin {
+                line: command.to_owned(),
+            })
+            .map_err(|_| ugsm_core::Error::op("not_running", self.server_id.clone()))
+    }
+
+    fn wait_for_output(&self, marker: &str, timeout: Duration) -> ugsm_core::Result<bool> {
+        use tokio::sync::broadcast::error::TryRecvError;
+        let deadline = Instant::now() + timeout;
+        let mut rx = self.rx.lock().unwrap();
+        while Instant::now() < deadline {
+            match rx.try_recv() {
+                Ok((id, line)) if id == self.server_id && line.contains(marker) => return Ok(true),
+                Ok(_) | Err(TryRecvError::Lagged(_)) => {}
+                Err(TryRecvError::Empty) => std::thread::sleep(Duration::from_millis(50)),
+                Err(TryRecvError::Closed) => return Ok(false),
+            }
+        }
+        Ok(false)
+    }
+}
+
 fn server(state: &AppState, id: &str) -> CmdResult<Server> {
     all_servers(state)?
         .into_iter()
-        .find(|s| s.reference.id == id)
+        .find(|s| s.id == id)
         .ok_or_else(|| CommandError::new("server_not_found", id))
 }
 
@@ -106,6 +129,11 @@ fn with_target<T>(
         .into_iter()
         .find(|t| t.id == target_id)
         .ok_or_else(|| CommandError::new("backup_slot_empty", target_id))?;
+    let link = if server.running() {
+        HostLink::new(state, server_id)
+    } else {
+        None
+    };
     let ctx = BackupContext {
         server_id,
         root: &server.root,
@@ -113,9 +141,7 @@ fn with_target<T>(
         target: &target,
         store_dir: backup::store_dir(&backups_dir(state), server_id, target_id),
         running: server.running(),
-        // The process host (Phase 3) provides a console link; until then a
-        // running server is backed up with the stable-snapshot strategy.
-        live: None,
+        live: link.as_ref().map(|l| l as &dyn backup::LiveServer),
         save_control: server.adapter.save_control(),
     };
     f(&ctx)
@@ -261,24 +287,24 @@ fn run_report(state: &AppState, server_id: Option<&str>) -> CmdResult<Report> {
     let servers = all_servers(state)?;
     let s = servers
         .iter()
-        .find(|s| s.reference.id == id)
+        .find(|s| s.id == id)
         .ok_or_else(|| CommandError::new("server_not_found", id))?;
     let manifest = InstanceManifest::load(&s.root).ok();
     // Ports used by the other UGSM servers, to catch two servers on one port.
     let mut other_ports = Vec::new();
-    for o in servers.iter().filter(|o| o.reference.id != id) {
+    for o in servers.iter().filter(|o| o.id != id) {
         let (Some(dp), Ok(m)) = (o.adapter.diagnostics(), InstanceManifest::load(&o.root)) else {
             continue;
         };
         for p in dp.ports(&m, &o.root) {
-            other_ports.push((o.reference.name.clone(), p.port, p.udp));
+            other_ports.push((o.name.clone(), p.port, p.udp));
         }
     }
     let ctx = DiagContext {
         paths: &paths,
         server: Some(ServerCtx {
             id,
-            name: &s.reference.name,
+            name: &s.name,
             root: &s.root,
             instance: manifest.as_ref(),
             adapter: s.adapter.as_ref(),
@@ -390,7 +416,7 @@ fn maintenance_pass(state: &AppState, startup: bool) {
             tracing::warn!(topic = "backup", msg_key = "backup.undo_cleanup_failed", error = %e, "restore undo cleanup failed");
         }
         for target in backup::targets_for(s.adapter.as_ref(), &manifest) {
-            let store = backup::store_dir(&dir, &s.reference.id, &target.id);
+            let store = backup::store_dir(&dir, &s.id, &target.id);
             if startup
                 && store.exists()
                 && let Err(e) = backup::recover_interrupted(&store)
@@ -400,19 +426,20 @@ fn maintenance_pass(state: &AppState, startup: bool) {
             if backup::schedule(&store, &target).is_none() || !backup::is_due(&store, &target, now) {
                 continue;
             }
+            let link = if s.running() { HostLink::new(state, &s.id) } else { None };
             let ctx = BackupContext {
-                server_id: &s.reference.id,
+                server_id: &s.id,
                 root: &s.root,
                 instance: &manifest,
                 target: &target,
                 store_dir: store.clone(),
                 running: s.running(),
-                live: None,
+                live: link.as_ref().map(|l| l as &dyn backup::LiveServer),
                 save_control: s.adapter.save_control(),
             };
             match backup::create(&ctx, Reason::Scheduled) {
                 Ok(_) => {
-                    tracing::info!(topic = "backup", msg_key = "backup.scheduled_created", server = %s.reference.id, target = %target.id, "scheduled backup created")
+                    tracing::info!(topic = "backup", msg_key = "backup.scheduled_created", server = %s.id, target = %target.id, "scheduled backup created")
                 }
                 Err(e) => {
                     tracing::error!(topic = "backup", msg_key = "backup.scheduled_failed", code = e.code(), error = %e, "scheduled backup failed")
