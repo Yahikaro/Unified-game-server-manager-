@@ -21,7 +21,7 @@ use ugsm_core::adapter::config::{
     ChangePlan, ConfigField, ConfigLevel, ConfigSchema, ConfigValues, FieldKind, FieldLocation, FileChange, FileFormat,
 };
 use ugsm_core::adapter::console::{ConsoleInput, OutputEvent, OutputParser, SaveControl, SuggestedCommand};
-use ugsm_core::adapter::install::{InstallPlan, InstallRequest, InstallStep, Installer};
+use ugsm_core::adapter::install::{InstallOptions, InstallPlan, InstallRequest, InstallStep, Installer};
 use ugsm_core::adapter::lifecycle::{LaunchContext, LaunchSpec, Lifecycle, Readiness, StopStrategy};
 use ugsm_core::adapter::{GameAdapter, GameDescriptor, Limitation, ResourceProfile, Rgb};
 use ugsm_core::instance::InstanceManifest;
@@ -277,6 +277,27 @@ impl Installer for ProjectZomboid {
             disk_bytes: Some(descriptor::RESOURCES.install_size_mb as u64 * 1024 * 1024),
             agreements: vec![],
         })
+    }
+
+    fn init_instance(&self, instance: &mut InstanceManifest, plan: &InstallPlan, _options: &InstallOptions) {
+        let branch = plan.steps.iter().find_map(|s| match s {
+            InstallStep::SteamCmd { branch, .. } => Some(branch.clone().unwrap_or_else(|| "public".into())),
+            _ => None,
+        });
+        let entry = instance.extra.entry(EXTRA_KEY.to_string()).or_insert_with(|| json!({}));
+        if !entry.is_object() {
+            *entry = json!({});
+        }
+        let obj = entry.as_object_mut().expect("object");
+        obj.entry("server_name").or_insert_with(|| json!(DEFAULT_SERVER_NAME));
+        if let Some(b) = branch {
+            obj.insert("branch".into(), json!(b));
+        }
+        instance
+            .config
+            .basic
+            .entry(MEMORY_FIELD.to_string())
+            .or_insert_with(|| json!(4096));
     }
 }
 
@@ -587,6 +608,14 @@ mod tests {
                 })
                 .is_err()
         );
+        let mut m: InstanceManifest = serde_json::from_value(
+            json!({"schema_version":1,"id":"x","game_id":"project-zomboid","name":"n","created_at":"now"}),
+        )
+        .unwrap();
+        ProjectZomboid::new().init_instance(&mut m, &p, &InstallOptions::default());
+        assert_eq!(m.extra[EXTRA_KEY]["server_name"], json!(DEFAULT_SERVER_NAME));
+        assert_eq!(m.extra[EXTRA_KEY]["branch"], json!("public"));
+        assert_eq!(m.config.basic[MEMORY_FIELD], json!(4096));
     }
 
     #[test]
