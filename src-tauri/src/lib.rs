@@ -1,12 +1,13 @@
 //! Tauri shell: windows, tray, single instance, commands. All logic lives in
 //! `ugsm-core`; this crate only wires it to the UI and to Windows.
 
+mod catalog;
 mod commands;
 mod i18n;
 mod maintenance;
 mod mods_commands;
-mod servers;
 mod monitor;
+mod servers;
 mod state;
 mod tray;
 
@@ -94,7 +95,8 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
             }
         }
     }
-    Ok(AppState {
+    let catalog = ugsm_core::catalog::store::CatalogStore::for_paths(&paths);
+    let state = AppState {
         base,
         settings: Mutex::new(settings),
         paths: Mutex::new(paths),
@@ -108,7 +110,11 @@ fn init_state() -> Result<AppState, Box<dyn std::error::Error>> {
         host_exe: servers::host_exe_path(),
         logs,
         settings_recovered: loaded.recovered_from_corruption,
-    })
+        catalog,
+        packages: Default::default(),
+    };
+    catalog::load_installed(&state);
+    Ok(state)
 }
 
 pub fn run() {
@@ -193,6 +199,10 @@ pub fn run() {
             monitor::monitor_stop_live,
             monitor::monitor_history,
             monitor::monitor_configure,
+            catalog::library_catalog,
+            catalog::refresh_catalog,
+            catalog::install_game_package,
+            catalog::remove_game_package,
         ])
         .on_window_event(|window, event| {
             // No metrics while in the tray: the main window is destroyed there.
@@ -204,6 +214,7 @@ pub fn run() {
             tray::create(app.handle(), lang)?;
             servers::reattach_all(app.handle().clone());
             maintenance::start_background(app.handle());
+            catalog::refresh_in_background(app.handle().clone());
             if !start_minimized {
                 show_main_window(app.handle());
             }

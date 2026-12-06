@@ -7,6 +7,8 @@ pub mod adapter;
 #[cfg(feature = "net")]
 pub mod adapters;
 pub mod backup;
+#[cfg(feature = "net")]
+pub mod catalog;
 pub mod diagnostics;
 pub mod error;
 pub mod fsutil;

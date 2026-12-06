@@ -12,8 +12,8 @@
   import Server from "./screens/Server.svelte";
   import { servers } from "./lib/servers.svelte";
   import { api, isDevBackend } from "./lib/api";
-  import { i18n, t } from "./lib/i18n.svelte";
-  import type { Bootstrap, SettingsSaved } from "./lib/types";
+  import { addGameStrings, i18n, t } from "./lib/i18n.svelte";
+  import type { Bootstrap, LibraryUpdate, SettingsSaved } from "./lib/types";
 
   let boot = $state<Bootstrap | null>(null);
   let failure = $state<string | null>(null);
@@ -26,6 +26,7 @@
   api
     .bootstrap()
     .then((b) => {
+      addGameStrings(b.game_strings ?? {});
       boot = b;
       const s = new URLSearchParams(location.search).get("section");
       if (s) section = s as Section;
@@ -45,6 +46,12 @@
     root.toggle("reduce-motion", boot.settings.appearance.reduce_motion);
     root.toggle("no-transparency", !boot.settings.appearance.transparency);
   });
+
+  // A game package was installed or removed: new games for the wizard and their text.
+  function onlibrary(u: LibraryUpdate) {
+    addGameStrings(u.game_strings);
+    if (boot) boot = { ...boot, games: u.games, game_strings: u.game_strings };
+  }
 
   function onsaved(r: SettingsSaved) {
     if (boot) boot = { ...boot, settings: r.settings, paths: r.paths };
@@ -94,7 +101,7 @@
           onback={() => (view = { kind: "game", game: v.game })}
         />
       {:else if section === "library"}
-        <Library games={boot.games.map((g) => ({ ...g, server_count: servers.list.filter((s) => s.game_id === g.id).length }))} onopen={(id) => (view = { kind: "game", game: id })} />
+        <Library games={boot.games.map((g) => ({ ...g, server_count: servers.list.filter((s) => s.game_id === g.id).length }))} onopen={(id) => (view = { kind: "game", game: id })} onupdate={onlibrary} />
       {:else if section === "diagnostics"}
         <Diagnostics />
       {:else if section === "settings"}

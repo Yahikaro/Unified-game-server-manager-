@@ -26,7 +26,7 @@
   },
   "library": {
     "title": "Servers",
-    "subtitle": "Pick a game to open its servers",
+    "subtitle": "Every game UGSM knows. Ready ones open right away, the rest install with one click from the project’s GitHub.",
     "servers_count": {
       "zero": "No servers",
       "one": "{n} server",
@@ -35,7 +35,41 @@
     },
     "empty_title": "Games will show up here",
     "empty_body": "This build has no supported games yet. Minecraft Java Edition comes first, then Valheim and Project Zomboid.",
-    "capabilities": "What the integration can do"
+    "capabilities": "What the integration can do",
+    "catalog": {
+      "bundled_only": "The catalog is built into this version of the app. Update checks on GitHub turn on once the catalog is signed.",
+      "not_checked": "The catalog has not been checked yet.",
+      "checked_bundled": "Checked {when}. Nothing newer than the built-in catalog.",
+      "checked_downloaded": "Catalog updated from GitHub, checked {when}.",
+      "failed": "Could not check for updates: {reason} The saved catalog is in use.",
+      "refresh": "Check for updates",
+      "refreshing": "Checking…",
+      "refresh_off": "This build has no catalog signing key"
+    },
+    "search": "Find a game",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "ready": "Ready",
+      "available": "Can install",
+      "soon": "Coming"
+    },
+    "nothing_found": "Nothing found. Try another name or the All filter.",
+    "package_line": "Package {version}, {size}",
+    "install": "Install",
+    "installing": "Installing…",
+    "update": "Update to {version}",
+    "from_github": "Downloads the server description from the project’s GitHub and checks it against SHA-256. The server itself downloads when you create one.",
+    "package_installed": "Package {version} is installed.",
+    "remove": "Remove game support",
+    "remove_confirm": "The game leaves the ready list; you can install the package again. Delete this game’s servers first.",
+    "soon_title": "Coming",
+    "soon_body": "UGSM does not support these games yet: their module is not written. There is no install button, so nothing pretends to work.",
+    "state": {
+      "planned": "Coming",
+      "unsupported_platform": "Not for this OS",
+      "needs_app_update": "Needs a newer UGSM"
+    }
   },
   "capability": {
     "LIFECYCLE": "Start and stop",
@@ -265,6 +299,17 @@
       "port_range": "The port must be 1–65533: Valheim also uses the next one.",
       "save_after_backup": "The save interval must be shorter than the game's backup intervals.",
       "backup_order": "The game's first backup must come before the others (short interval below long)."
+    },
+    "catalog": {
+      "network": "GitHub could not be reached.",
+      "signing_off": "catalog updates are off in this build.",
+      "signature": "the catalog signature did not match, so the file was rejected.",
+      "rollback": "GitHub has an older catalog than yours, so it was rejected.",
+      "invalid": "the catalog or package file is damaged.",
+      "checksum": "the downloaded package did not match the checksum in the catalog, so it was not installed.",
+      "not_installable": "this game cannot be installed on this computer.",
+      "in_use": "this game still has servers. Delete them first.",
+      "io": "the package file could not be written."
     }
   },
   "common": {

@@ -1,0 +1,743 @@
+{
+  "schema": 1,
+  "sequence": 1,
+  "games": [
+    {
+      "id": "minecraft-java",
+      "title": {
+        "en": "Minecraft: Java Edition",
+        "ru": "Minecraft: Java Edition"
+      },
+      "accent": "#6cbf5a",
+      "glyph": "cube",
+      "tags": [
+        "sandbox",
+        "survival"
+      ],
+      "support": {
+        "kind": "builtin"
+      }
+    },
+    {
+      "id": "valheim",
+      "title": {
+        "en": "Valheim",
+        "ru": "Valheim"
+      },
+      "accent": "#c88a3c",
+      "glyph": "axe",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "builtin"
+      }
+    },
+    {
+      "id": "project-zomboid",
+      "title": {
+        "en": "Project Zomboid",
+        "ru": "Project Zomboid"
+      },
+      "accent": "#b32d2e",
+      "glyph": "skull",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "builtin"
+      }
+    },
+    {
+      "id": "terraria",
+      "title": {
+        "en": "Terraria",
+        "ru": "Terraria"
+      },
+      "accent": "#5fae4e",
+      "glyph": "tree",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "package",
+        "version": "1.0.0",
+        "url": "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.0.json",
+        "sha256": "749db580ec51339141dba10138dbe91a1400fbc6f12923e684ccf9a78065151e",
+        "size": 5967,
+        "min_app_version": "0.1.0",
+        "platforms": [
+          "windows"
+        ]
+      }
+    },
+    {
+      "id": "minecraft-bedrock",
+      "title": {
+        "en": "Minecraft: Bedrock Edition",
+        "ru": "Minecraft: Bedrock Edition"
+      },
+      "accent": "#4f9e6b",
+      "glyph": "cube",
+      "tags": [
+        "sandbox",
+        "survival"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "tmodloader",
+      "title": {
+        "en": "tModLoader",
+        "ru": "tModLoader"
+      },
+      "accent": "#3f8f5a",
+      "glyph": "tree",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "palworld",
+      "title": {
+        "en": "Palworld",
+        "ru": "Palworld"
+      },
+      "accent": "#46a6d8",
+      "glyph": "paw",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "satisfactory",
+      "title": {
+        "en": "Satisfactory",
+        "ru": "Satisfactory"
+      },
+      "accent": "#e3953a",
+      "glyph": "gear",
+      "tags": [
+        "factory",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "7-days-to-die",
+      "title": {
+        "en": "7 Days to Die",
+        "ru": "7 Days to Die"
+      },
+      "accent": "#9b3a2b",
+      "glyph": "ghost",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "rust",
+      "title": {
+        "en": "Rust",
+        "ru": "Rust"
+      },
+      "accent": "#c8553d",
+      "glyph": "crosshair",
+      "tags": [
+        "survival",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "ark-survival-ascended",
+      "title": {
+        "en": "ARK: Survival Ascended",
+        "ru": "ARK: Survival Ascended"
+      },
+      "accent": "#4a8bb3",
+      "glyph": "paw",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "ark-survival-evolved",
+      "title": {
+        "en": "ARK: Survival Evolved",
+        "ru": "ARK: Survival Evolved"
+      },
+      "accent": "#3b7a99",
+      "glyph": "paw",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "counter-strike-2",
+      "title": {
+        "en": "Counter-Strike 2",
+        "ru": "Counter-Strike 2"
+      },
+      "accent": "#d8a23a",
+      "glyph": "crosshair",
+      "tags": [
+        "shooter",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "team-fortress-2",
+      "title": {
+        "en": "Team Fortress 2",
+        "ru": "Team Fortress 2"
+      },
+      "accent": "#c4643a",
+      "glyph": "crosshair",
+      "tags": [
+        "shooter",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "garrys-mod",
+      "title": {
+        "en": "Garry's Mod",
+        "ru": "Garry's Mod"
+      },
+      "accent": "#3d7fd1",
+      "glyph": "cube",
+      "tags": [
+        "sandbox"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "left-4-dead-2",
+      "title": {
+        "en": "Left 4 Dead 2",
+        "ru": "Left 4 Dead 2"
+      },
+      "accent": "#a33d3d",
+      "glyph": "skull",
+      "tags": [
+        "shooter",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "factorio",
+      "title": {
+        "en": "Factorio",
+        "ru": "Factorio"
+      },
+      "accent": "#d98a2b",
+      "glyph": "gear",
+      "tags": [
+        "factory",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "dont-starve-together",
+      "title": {
+        "en": "Don't Starve Together",
+        "ru": "Don't Starve Together"
+      },
+      "accent": "#8a6a4f",
+      "glyph": "flame",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "core-keeper",
+      "title": {
+        "en": "Core Keeper",
+        "ru": "Core Keeper"
+      },
+      "accent": "#d9a441",
+      "glyph": "pickaxe",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "v-rising",
+      "title": {
+        "en": "V Rising",
+        "ru": "V Rising"
+      },
+      "accent": "#a3283c",
+      "glyph": "mask",
+      "tags": [
+        "survival",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "enshrouded",
+      "title": {
+        "en": "Enshrouded",
+        "ru": "Enshrouded"
+      },
+      "accent": "#6f8fd6",
+      "glyph": "flame",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "conan-exiles",
+      "title": {
+        "en": "Conan Exiles",
+        "ru": "Conan Exiles"
+      },
+      "accent": "#b5793c",
+      "glyph": "sword",
+      "tags": [
+        "survival",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "space-engineers",
+      "title": {
+        "en": "Space Engineers",
+        "ru": "Space Engineers"
+      },
+      "accent": "#4f8fc9",
+      "glyph": "rocket",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "unturned",
+      "title": {
+        "en": "Unturned",
+        "ru": "Unturned"
+      },
+      "accent": "#7aa35a",
+      "glyph": "skull",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "arma-3",
+      "title": {
+        "en": "Arma 3",
+        "ru": "Arma 3"
+      },
+      "accent": "#7d8a5a",
+      "glyph": "crosshair",
+      "tags": [
+        "shooter",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "dayz",
+      "title": {
+        "en": "DayZ",
+        "ru": "DayZ"
+      },
+      "accent": "#8a8f86",
+      "glyph": "skull",
+      "tags": [
+        "survival",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "starbound",
+      "title": {
+        "en": "Starbound",
+        "ru": "Starbound"
+      },
+      "accent": "#6b6fd6",
+      "glyph": "planet",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "sons-of-the-forest",
+      "title": {
+        "en": "Sons of the Forest",
+        "ru": "Sons of the Forest"
+      },
+      "accent": "#4f7a4a",
+      "glyph": "tree",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "the-forest",
+      "title": {
+        "en": "The Forest",
+        "ru": "The Forest"
+      },
+      "accent": "#3f6a45",
+      "glyph": "tree",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "barotrauma",
+      "title": {
+        "en": "Barotrauma",
+        "ru": "Barotrauma"
+      },
+      "accent": "#3c8a99",
+      "glyph": "anchor",
+      "tags": [
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "assetto-corsa",
+      "title": {
+        "en": "Assetto Corsa",
+        "ru": "Assetto Corsa"
+      },
+      "accent": "#d64a3c",
+      "glyph": "wheel",
+      "tags": [
+        "racing"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "euro-truck-simulator-2",
+      "title": {
+        "en": "Euro Truck Simulator 2",
+        "ru": "Euro Truck Simulator 2"
+      },
+      "accent": "#3d79c4",
+      "glyph": "truck",
+      "tags": [
+        "simulation"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "american-truck-simulator",
+      "title": {
+        "en": "American Truck Simulator",
+        "ru": "American Truck Simulator"
+      },
+      "accent": "#c4553d",
+      "glyph": "truck",
+      "tags": [
+        "simulation"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "killing-floor-2",
+      "title": {
+        "en": "Killing Floor 2",
+        "ru": "Killing Floor 2"
+      },
+      "accent": "#9e2f2f",
+      "glyph": "skull",
+      "tags": [
+        "shooter",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "vintage-story",
+      "title": {
+        "en": "Vintage Story",
+        "ru": "Vintage Story"
+      },
+      "accent": "#a68a5a",
+      "glyph": "pickaxe",
+      "tags": [
+        "survival",
+        "sandbox"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "necesse",
+      "title": {
+        "en": "Necesse",
+        "ru": "Necesse"
+      },
+      "accent": "#5fa36b",
+      "glyph": "sword",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "soulmask",
+      "title": {
+        "en": "Soulmask",
+        "ru": "Soulmask"
+      },
+      "accent": "#c78a3a",
+      "glyph": "mask",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "abiotic-factor",
+      "title": {
+        "en": "Abiotic Factor",
+        "ru": "Abiotic Factor"
+      },
+      "accent": "#5fb3a3",
+      "glyph": "flask",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "avorion",
+      "title": {
+        "en": "Avorion",
+        "ru": "Avorion"
+      },
+      "accent": "#5a7fd6",
+      "glyph": "planet",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "squad",
+      "title": {
+        "en": "Squad",
+        "ru": "Squad"
+      },
+      "accent": "#6f7a4a",
+      "glyph": "shield",
+      "tags": [
+        "shooter",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "insurgency-sandstorm",
+      "title": {
+        "en": "Insurgency: Sandstorm",
+        "ru": "Insurgency: Sandstorm"
+      },
+      "accent": "#b39a5a",
+      "glyph": "crosshair",
+      "tags": [
+        "shooter",
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "mordhau",
+      "title": {
+        "en": "Mordhau",
+        "ru": "Mordhau"
+      },
+      "accent": "#8f8f99",
+      "glyph": "sword",
+      "tags": [
+        "pvp"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "openttd",
+      "title": {
+        "en": "OpenTTD",
+        "ru": "OpenTTD"
+      },
+      "accent": "#4f9ec4",
+      "glyph": "truck",
+      "tags": [
+        "strategy"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "eco",
+      "title": {
+        "en": "Eco",
+        "ru": "Eco"
+      },
+      "accent": "#5aa36b",
+      "glyph": "leaf",
+      "tags": [
+        "survival",
+        "simulation"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "astroneer",
+      "title": {
+        "en": "Astroneer",
+        "ru": "Astroneer"
+      },
+      "accent": "#d6743a",
+      "glyph": "rocket",
+      "tags": [
+        "sandbox",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    },
+    {
+      "id": "night-of-the-dead",
+      "title": {
+        "en": "Night of the Dead",
+        "ru": "Night of the Dead"
+      },
+      "accent": "#6a4f8a",
+      "glyph": "ghost",
+      "tags": [
+        "survival",
+        "coop"
+      ],
+      "support": {
+        "kind": "planned"
+      }
+    }
+  ]
+}

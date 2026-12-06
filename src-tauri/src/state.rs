@@ -23,6 +23,9 @@ pub struct AppState {
     pub host_exe: std::path::PathBuf,
     pub logs: Arc<TopicLogs>,
     pub settings_recovered: bool,
+    /// Game catalog and installed game packages.
+    pub catalog: ugsm_core::catalog::store::CatalogStore,
+    pub packages: Mutex<std::collections::BTreeMap<String, ugsm_core::catalog::package::GamePackage>>,
 }
 
 pub fn build_registry(paths: &AppPaths) -> Registry {

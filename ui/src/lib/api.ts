@@ -21,6 +21,8 @@ import type {
   HistoryResult,
   InstallPreview,
   InstalledMods,
+  LibraryUpdate,
+  LibraryView,
   LogFileInfo,
   ModChange,
   ModCollection,
@@ -99,6 +101,10 @@ export const api = {
   applyFix: (serverId: string | null, findingId: string) => call<AppliedFix>("apply_fix", { serverId, findingId }),
   undoFix: (serverId: string | null, recordId: string) => call<void>("undo_fix", { serverId, recordId }),
   listFixes: (serverId: string | null) => call<FixRecord[]>("list_fixes", { serverId }),
+  libraryCatalog: () => call<LibraryView>("library_catalog"),
+  refreshCatalog: () => call<LibraryView>("refresh_catalog"),
+  installGamePackage: (gameId: string) => call<LibraryUpdate>("install_game_package", { gameId }),
+  removeGamePackage: (gameId: string) => call<LibraryUpdate>("remove_game_package", { gameId }),
   pickFolder: async (): Promise<string | null> => {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");
