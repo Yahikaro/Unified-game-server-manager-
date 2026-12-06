@@ -163,6 +163,10 @@
     font-size: var(--fs-xs);
   }
 
+  .limits li + li {
+    margin-top: var(--s-2);
+  }
+
   details {
     margin-top: var(--s-2);
     font-size: var(--fs-sm);

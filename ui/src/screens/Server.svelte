@@ -255,6 +255,8 @@
               <button class="btn" disabled={!input.trim() || (status !== "running" && status !== "starting")} onclick={() => send()}>{t("server.send")}</button>
             </div>
           </div>
+        {:else}
+          <p class="input readonly">{t("server.console_readonly")}</p>
         {/if}
       </div>
     {:else}
@@ -462,6 +464,12 @@
     padding: var(--s-3) var(--s-4);
     display: grid;
     gap: var(--s-2);
+  }
+
+  .readonly {
+    margin: 0;
+    color: var(--c-text-2);
+    font-size: var(--fs-sm);
   }
 
   .chips {
