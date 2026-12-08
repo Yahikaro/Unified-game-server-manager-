@@ -73,6 +73,9 @@ impl GameAdapter for TestGame {
     fn diagnostics(&self) -> Option<&dyn DiagnosticsProvider> {
         Some(self)
     }
+    fn mods(&self) -> Option<&dyn ModPlatform> {
+        Some(self)
+    }
 }
 
 impl Lifecycle for TestGame {

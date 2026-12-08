@@ -11,6 +11,13 @@ ugsm-core = { path = "../core" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+time.workspace = true
+ureq = { version = "3", optional = true }
+
+[features]
+default = ["net"]
+# Real Steam access for Workshop mods: SteamCMD downloads and the public Web API (blocking HTTP).
+net = ["dep:ureq"]
 
 [dev-dependencies]
 tempfile.workspace = true

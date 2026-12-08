@@ -95,6 +95,51 @@ fn place(cached: &Path, dest: &Path) -> Result<(), InstallError> {
     Ok(())
 }
 
+/// Move everything inside `from` into `to`, merging folders and replacing files.
+fn move_tree(from: &Path, to: &Path) -> Result<(), InstallError> {
+    std::fs::create_dir_all(to).map_err(|e| InstallError::io(to, e))?;
+    for entry in std::fs::read_dir(from).map_err(|e| InstallError::io(from, e))? {
+        let entry = entry.map_err(|e| InstallError::io(from, e))?;
+        let src = entry.path();
+        let dst = to.join(entry.file_name());
+        let is_dir = entry.file_type().map_err(|e| InstallError::io(&src, e))?.is_dir();
+        if is_dir && dst.is_dir() {
+            move_tree(&src, &dst)?;
+            continue;
+        }
+        if dst.is_file() {
+            std::fs::remove_file(&dst).map_err(|e| InstallError::io(&dst, e))?;
+        }
+        std::fs::rename(&src, &dst).map_err(|e| InstallError::io(&dst, e))?;
+    }
+    Ok(())
+}
+
+/// Unpack `archive` (relative to the server folder) into a scratch folder
+/// inside `.ugsm`, move the wanted part into place, then clean up.
+fn extract_into(root: &Path, archive: &Path, subdir: Option<&Path>, dest: &Path) -> Result<(), InstallError> {
+    let archive_path = resolve(root, archive);
+    let scratch = root.join(crate::instance::MANIFEST_DIR).join("extract");
+    let _ = std::fs::remove_dir_all(&scratch);
+    archive::extract(&archive_path, &scratch)?;
+    let source = match subdir {
+        Some(s) => scratch.join(s),
+        None => scratch.clone(),
+    };
+    if !source.is_dir() {
+        let _ = std::fs::remove_dir_all(&scratch);
+        return Err(InstallError::NotAvailable(format!(
+            "folder {} is missing in {}",
+            subdir.unwrap_or(Path::new(".")).display(),
+            archive.display()
+        )));
+    }
+    move_tree(&source, &resolve(root, dest))?;
+    let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::remove_file(&archive_path).map_err(|e| InstallError::io(&archive_path, e))?;
+    Ok(())
+}
+
 /// Execute an install plan step by step.
 pub async fn execute(
     plan: &InstallPlan,
@@ -137,6 +182,45 @@ pub async fn execute(
                 };
                 let cached = env.cache.fetch(env.fetcher, url, checksum.as_ref(), &name, &cb).await?;
                 place(&cached, &resolve(env.instance_root, dest))?;
+            }
+            InstallStep::Extract {
+                url,
+                sha256,
+                subdir,
+                dest,
+            } => {
+                let name = url
+                    .trim_end_matches('/')
+                    .rsplit('/')
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect::<Vec<_>>()
+                    .join("-")
+                    + ".zip";
+                let checksum = sha256.clone().map(Checksum::Sha256);
+                progress("install.step.extract", name.clone(), Some(0.0));
+                let cb = |done: u64, total: Option<u64>| {
+                    progress(
+                        "install.step.extract",
+                        name.clone(),
+                        total.map(|t| done as f32 / t.max(1) as f32),
+                    );
+                };
+                let cached = env.cache.fetch(env.fetcher, url, checksum.as_ref(), &name, &cb).await?;
+                let dest = resolve(env.instance_root, dest);
+                match subdir {
+                    Some(sub) => {
+                        archive::extract_zip_subdir(&cached, sub, &dest)?;
+                    }
+                    None => archive::extract(&cached, &dest)?,
+                }
+            }
+            InstallStep::ExtractLocal { archive, subdir, dest } => {
+                let name = archive.display().to_string();
+                progress("install.step.extract", name, None);
+                extract_into(env.instance_root, archive, subdir.as_deref(), dest)?;
             }
             InstallStep::Runtime {
                 kind: RuntimeKind::Java,
@@ -219,6 +303,7 @@ pub async fn execute(
 fn step_label(step: &InstallStep) -> &'static str {
     match step {
         InstallStep::Download { .. } => "install.step.download",
+        InstallStep::Extract { .. } | InstallStep::ExtractLocal { .. } => "install.step.extract",
         InstallStep::Runtime { .. } => "install.step.java",
         InstallStep::SteamCmd { .. } => "install.step.steamcmd",
         InstallStep::Run { .. } => "install.step.run",
@@ -274,6 +359,78 @@ mod tests {
             seen.iter()
                 .any(|p| p.step == 2 && p.steps == 2 && p.label_key == "install.step.write")
         );
+    }
+
+    #[tokio::test]
+    async fn extracts_a_subfolder_of_a_downloaded_zip() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let mut zip_bytes = Vec::new();
+        {
+            let mut w = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
+            for (name, body) in [
+                ("1461/Windows/Server.exe", "exe"),
+                ("1461/Windows/sub/a.dll", "dll"),
+                ("1461/Linux/server", "elf"),
+            ] {
+                w.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+                w.write_all(body.as_bytes()).unwrap();
+            }
+            w.finish().unwrap();
+        }
+        let sha = hex::encode(sha2::Sha256::digest(&zip_bytes));
+        let f = FakeFetcher::default().with("https://x/s.zip", zip_bytes);
+        let cache = DownloadCache::new(dir.path().join("cache"));
+        let root = dir.path().join("srv");
+        let plan = InstallPlan {
+            steps: vec![
+                InstallStep::Download {
+                    url: "https://x/s.zip".into(),
+                    sha256: Some(sha),
+                    sha1: None,
+                    dest: "s.zip".into(),
+                },
+                InstallStep::ExtractLocal {
+                    archive: "s.zip".into(),
+                    subdir: Some("1461/Windows".into()),
+                    dest: ".".into(),
+                },
+            ],
+            download_bytes: None,
+            disk_bytes: None,
+            agreements: vec![],
+        };
+        let cancel = AtomicBool::new(false);
+        let env = InstallEnv {
+            fetcher: &f,
+            cache: &cache,
+            runtimes_dir: &dir.path().join("rt"),
+            instance_root: &root,
+            cancel: &cancel,
+        };
+        execute(&plan, &env, &|_| {}).await.unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("Server.exe")).unwrap(), "exe");
+        assert_eq!(std::fs::read_to_string(root.join("sub/a.dll")).unwrap(), "dll");
+        assert!(!root.join("server").exists(), "other platforms are not unpacked");
+        assert!(!root.join("s.zip").exists(), "archive is removed");
+        assert!(!root.join(".ugsm/extract").exists(), "scratch is removed");
+
+        // A missing subfolder is a clear error, not an empty server.
+        let bad = InstallPlan {
+            steps: vec![
+                plan.steps[0].clone(),
+                InstallStep::ExtractLocal {
+                    archive: "s.zip".into(),
+                    subdir: Some("1461/Mac".into()),
+                    dest: ".".into(),
+                },
+            ],
+            ..plan
+        };
+        assert!(matches!(
+            execute(&bad, &env, &|_| {}).await,
+            Err(InstallError::NotAvailable(_))
+        ));
     }
 
     #[tokio::test]

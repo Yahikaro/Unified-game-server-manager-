@@ -1,0 +1,131 @@
+name: Monitor module release
+
+# Builds ugsm-monitor.exe and publishes the GitHub release that UGSM installs
+# from: ugsm-monitor-<ver>-x64.zip + .sha256 + .minisig.
+#
+# Signing runs on Ubuntu with the distro's `minisign` package (apt verifies
+# it), because rsign2 cannot sign with a passwordless minisign key and the
+# official Windows build would have to be pinned by hash. The secret
+# MONITOR_MINISIGN_KEY is the full content of a passwordless minisign secret
+# key file (`minisign -G -W`) whose public key is embedded in
+# crates/monitor-client/src/lib.rs (PUBLIC_KEY).
+
+on:
+  push:
+    tags: ["monitor-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. monitor-v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build (Windows)
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Signing key present
+        shell: bash
+        env:
+          MINISIGN_KEY: ${{ secrets.MONITOR_MINISIGN_KEY }}
+        run: |
+          if [ -z "$MINISIGN_KEY" ]; then
+            echo "::error::Repository secret MONITOR_MINISIGN_KEY is not set; cannot sign the release."
+            exit 1
+          fi
+      - name: Tag matches crate version
+        id: version
+        shell: bash
+        run: |
+          case "$TAG" in monitor-v*) ;; *) echo "::error::Tag '$TAG' must look like monitor-v<version>"; exit 1;; esac
+          ver="${TAG#monitor-v}"
+          crate=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/monitor/Cargo.toml | head -n1)
+          if [ "$ver" != "$crate" ]; then
+            echo "::error::Tag version $ver does not match crates/monitor/Cargo.toml version $crate"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test -p ugsm-monitor-proto -p ugsm-monitor --locked
+      - name: Build
+        run: cargo build -p ugsm-monitor --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          zip="ugsm-monitor-${{ steps.version.outputs.version }}-x64.zip"
+          mkdir dist
+          # The exe must sit at the top level of the archive.
+          (cd target/release && 7z a -tzip -mx=9 "../../dist/$zip" ugsm-monitor.exe)
+          7z l "dist/$zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monitor-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: monitor-zip
+          path: dist
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      - name: Checksum and signature
+        working-directory: dist
+        env:
+          MINISIGN_KEY: ${{ secrets.MONITOR_MINISIGN_KEY }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          zip="ugsm-monitor-$VERSION-x64.zip"
+          test -f "$zip"
+          hash=$(sha256sum "$zip" | cut -d' ' -f1)
+          printf '%s  %s\n' "$hash" "$zip" > "$zip.sha256"
+          key="$RUNNER_TEMP/monitor.key"
+          umask 077
+          printf '%s\n' "$MINISIGN_KEY" > "$key"
+          minisign -S -s "$key" -m "$zip" -x "$zip.minisig" -t "ugsm-monitor $VERSION x64" < /dev/null
+          rm -f "$key"
+          # The signature must verify with the key embedded in the app.
+          pub=$(sed -n 's/^pub const PUBLIC_KEY: &str = "\(.*\)";/\1/p' ../crates/monitor-client/src/lib.rs)
+          test -n "$pub"
+          minisign -V -P "$pub" -m "$zip"
+          ls -l
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          Optional monitoring module for UGSM, version $VERSION (Windows x64).
+
+          - Protocol: 1.0 (monitoring protocol v1, see docs/protocol).
+          - Install, update or remove it from UGSM; the app downloads this release and checks the SHA-256 checksum and the minisign signature before installing.
+          - Manual check: \`minisign -Vm ugsm-monitor-$VERSION-x64.zip -P <key from crates/monitor-client/src/lib.rs>\`.
+          EOF
+          gh release create "$TAG" --verify-tag --title "Monitoring module $VERSION" --notes-file notes.md \
+            dist/ugsm-monitor-$VERSION-x64.zip \
+            dist/ugsm-monitor-$VERSION-x64.zip.sha256 \
+            dist/ugsm-monitor-$VERSION-x64.zip.minisig

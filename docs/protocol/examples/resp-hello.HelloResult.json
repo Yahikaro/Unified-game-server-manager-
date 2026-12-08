@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"result":{"module":"ugsm-monitor/0.1.0","protocol":"1.0","capabilities":["system","process","history","disk_io","network","game_clients"]}}

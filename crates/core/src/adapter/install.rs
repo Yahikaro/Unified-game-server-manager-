@@ -26,6 +26,23 @@ pub enum InstallStep {
         sha1: Option<String>,
         dest: PathBuf,
     },
+    /// Download a `.zip` into the shared cache and unpack it into `dest`.
+    /// With `subdir`, only entries under that archive folder are unpacked,
+    /// with the folder prefix removed (e.g. `BepInExPack_Valheim/`).
+    Extract {
+        url: String,
+        sha256: Option<String>,
+        subdir: Option<String>,
+        dest: PathBuf,
+    },
+    /// Unpack an archive that an earlier step placed in the server folder,
+    /// then delete it. With `subdir`, only that folder of the archive is
+    /// taken and its contents land in `dest`.
+    ExtractLocal {
+        archive: PathBuf,
+        subdir: Option<PathBuf>,
+        dest: PathBuf,
+    },
     /// Ensure a shared runtime exists (e.g. Java 21).
     Runtime { kind: RuntimeKind, major: u32 },
     /// Run a program as part of installation (e.g. NeoForge `--installServer`).

@@ -156,6 +156,12 @@ impl ServerManager {
             instance.config.basic.insert("memory_mb".into(), mem.clone());
         }
         installer.init_instance(&mut instance, &plan, &options);
+        // Reject settings the server would refuse before anything is downloaded.
+        if !req.config.is_empty()
+            && let Some(schema) = adapter.config()
+        {
+            schema.plan_write(&instance, &root, &req.config)?;
+        }
         Ok(Prepared { instance, root, plan })
     }
 

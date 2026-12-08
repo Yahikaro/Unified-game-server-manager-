@@ -84,3 +84,162 @@ fn real_install_folder() {
         );
     }
 }
+
+/// Copy the parts of a Workshop folder the adapter reads (`mod.info`, map folder names, Lua scope
+/// folders) into `dst`. Only reads `src`.
+fn skeleton_copy(src: &std::path::Path, dst: &std::path::Path, depth: usize) -> usize {
+    let mut n = 0;
+    let Ok(rd) = std::fs::read_dir(src) else { return 0 };
+    for e in rd.flatten() {
+        let p = e.path();
+        let name = e.file_name();
+        let to = dst.join(&name);
+        if p.is_dir() {
+            if depth > 12 {
+                continue;
+            }
+            let parent = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            // Directories under media/maps and media/lua are needed by name only.
+            if parent == "maps" || parent == "lua" {
+                std::fs::create_dir_all(&to).unwrap();
+                continue;
+            }
+            n += skeleton_copy(&p, &to, depth + 1);
+        } else if name == "mod.info" {
+            std::fs::create_dir_all(dst).unwrap();
+            std::fs::copy(&p, &to).unwrap();
+            n += 1;
+        }
+    }
+    n
+}
+
+/// The core glue (ModPlatform, diagnostics, backup targets) on a copy of a real server:
+/// `PZ_REAL_DATA` = Zomboid data folder (only `Server/<name>.ini` and `version.txt` are read),
+/// `PZ_REAL_SERVER` = server name, `PZ_REAL_STEAM` = Steam library root holding
+/// `steamapps/workshop/content/108600`. Everything is copied into a temp folder first; the
+/// real folders are only read.
+#[test]
+fn real_server_through_core() {
+    use game_project_zomboid::ProjectZomboid;
+    use ugsm_core::adapter::{GameAdapter, ModContext};
+    use ugsm_core::mods::model::{FileOp, ModChange};
+
+    let (Some(data_src), Some(steam)) = (env_path("PZ_REAL_DATA"), env_path("PZ_REAL_STEAM")) else {
+        eprintln!("PZ_REAL_DATA / PZ_REAL_STEAM not set, skipping");
+        return;
+    };
+    let name = std::env::var("PZ_REAL_SERVER").unwrap_or_else(|_| "servertest".into());
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("inst");
+    let ini_src = data_src.join("Server").join(format!("{name}.ini"));
+    let ini_text = std::fs::read_to_string(&ini_src).unwrap();
+    std::fs::create_dir_all(root.join("data/Server")).unwrap();
+    std::fs::write(root.join(format!("data/Server/{name}.ini")), &ini_text).unwrap();
+    if let Ok(v) = std::fs::read_to_string(data_src.join("version.txt")) {
+        std::fs::write(root.join("data/version.txt"), v).unwrap();
+    }
+    let ws_src = steam.join("steamapps/workshop");
+    let ws_dst = root.join("server/steamapps/workshop");
+    let copied = skeleton_copy(&ws_src.join("content/108600"), &ws_dst.join("content/108600"), 0);
+    let _ = std::fs::copy(ws_src.join("appworkshop_108600.acf"), ws_dst.join("appworkshop_108600.acf"));
+    eprintln!("copied mod.info files: {copied}");
+
+    let manifest: ugsm_core::instance::InstanceManifest = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "real", "game_id": "project-zomboid", "name": "real", "created_at": "now",
+        "project_zomboid": {"server_name": name}
+    }))
+    .unwrap();
+    let ctx = ModContext {
+        instance_root: root.clone(),
+        manifest: manifest.clone(),
+        cache_dir: tmp.path().join("cache"),
+    };
+    let pz = ProjectZomboid::new();
+    let platform = pz.mods().unwrap();
+    let t0 = std::time::Instant::now();
+    let installed = platform.installed(&ctx).unwrap();
+    let enabled: Vec<_> = installed.iter().filter(|m| m.enabled).collect();
+    eprintln!(
+        "installed(): {} mods ({} enabled) in {:?}",
+        installed.len(),
+        enabled.len(),
+        t0.elapsed()
+    );
+    let manual: Vec<&str> = enabled
+        .iter()
+        .filter(|m| m.client_delivery == ugsm_core::mods::model::ClientDelivery::Manual)
+        .map(|m| m.display_name.as_str())
+        .collect();
+    eprintln!("players install by hand: {manual:?}");
+    let unknown: Vec<&str> = enabled
+        .iter()
+        .filter(|m| !m.r#ref.project.contains('/') && m.r#ref.source.as_str() == "steam-workshop")
+        .map(|m| m.r#ref.project.as_str())
+        .collect();
+    eprintln!("enabled Mod IDs without a downloaded item: {unknown:?}");
+
+    // Same order back = no change.
+    let order: Vec<_> = enabled.iter().map(|m| m.r#ref.key()).collect();
+    let p = platform.plan_load_order(&ctx, &installed, &order);
+    match &p {
+        Ok(p) => {
+            assert!(p.ops.is_empty(), "same order must not write: {:?}", p.ops.len());
+            let mut codes: Vec<&str> = p.issues.iter().map(|i| i.code.as_str()).collect();
+            codes.sort();
+            codes.dedup();
+            eprintln!("pz issues on the real set: {codes:?}");
+        }
+        Err(e) => eprintln!("plan_load_order refused (duplicates in Mods=?): {e}"),
+    }
+
+    // Turning the last enabled mod off touches only the Mods= line (and maybe Map=).
+    if let Some(last) = enabled.last() {
+        let p = platform
+            .plan(
+                &ctx,
+                &installed,
+                &[ModChange::SetEnabled {
+                    key: last.r#ref.key(),
+                    enabled: false,
+                }],
+            )
+            .unwrap();
+        let FileOp::WriteText { contents, .. } = &p.ops[0] else {
+            panic!("{:?}", p.ops)
+        };
+        let before: Vec<&str> = ini_text.lines().collect();
+        let after: Vec<&str> = contents.lines().collect();
+        assert_eq!(before.len(), after.len(), "no lines added or removed");
+        let changed: Vec<&str> = before
+            .iter()
+            .zip(&after)
+            .filter(|(a, b)| a != b)
+            .map(|(a, _)| a.split('=').next().unwrap_or(""))
+            .collect();
+        eprintln!("disable {:?} changes keys: {changed:?}", last.display_name);
+        assert!(changed.iter().all(|k| *k == "Mods" || *k == "Map"), "{changed:?}");
+        assert_eq!(ini_text.contains("\r\n"), contents.contains("\r\n"), "line endings kept");
+    }
+    assert_eq!(std::fs::read_to_string(&ini_src).unwrap(), ini_text, "real ini untouched");
+
+    let diag = pz.diagnostics().unwrap();
+    let f = diag.extra_checks(&manifest, &root);
+    let mut codes: Vec<String> = f.iter().map(|x| format!("{:?}:{}", x.severity, x.code)).collect();
+    codes.sort();
+    codes.dedup();
+    eprintln!("diagnostics: {codes:?}");
+    eprintln!(
+        "ports: {:?}",
+        diag.ports(&manifest, &root).iter().map(|p| p.port).collect::<Vec<_>>()
+    );
+    eprintln!(
+        "backup targets: {:?}",
+        pz.backups()
+            .unwrap()
+            .targets(&manifest)
+            .iter()
+            .map(|t| &t.id)
+            .collect::<Vec<_>>()
+    );
+}

@@ -79,6 +79,54 @@ pub fn extract(archive: &Path, dest: &Path) -> Result<(), ArchiveError> {
     }
 }
 
+/// Unpack only the entries of a zip under `subdir/`, without that prefix.
+/// Returns the number of files written. Unsafe paths are rejected.
+pub fn extract_zip_subdir(archive: &Path, subdir: &str, dest: &Path) -> Result<usize, ArchiveError> {
+    let io = |p: &Path| {
+        let p = p.to_path_buf();
+        move |source| ArchiveError::Io { path: p, source }
+    };
+    let prefix = format!("{}/", subdir.trim_matches('/'));
+    std::fs::create_dir_all(dest).map_err(io(dest))?;
+    let file = std::fs::File::open(archive).map_err(io(archive))?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| ArchiveError::Format(e.to_string()))?;
+    let mut written = 0;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).map_err(|e| ArchiveError::Format(e.to_string()))?;
+        let name = entry
+            .name()
+            .map_err(|e| ArchiveError::Format(e.to_string()))?
+            .replace('\\', "/");
+        let Some(rel) = name.strip_prefix(&prefix) else { continue };
+        if rel.is_empty() {
+            continue;
+        }
+        let out = safe_join(dest, Path::new(rel))?;
+        if entry.is_dir() {
+            std::fs::create_dir_all(&out).map_err(io(&out))?;
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(io(parent))?;
+        }
+        let mut f = std::fs::File::create(&out).map_err(io(&out))?;
+        std::io::copy(&mut entry, &mut f).map_err(io(&out))?;
+        #[cfg(unix)]
+        if let Some(mode) = entry.unix_mode() {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&out, std::fs::Permissions::from_mode(mode));
+        }
+        written += 1;
+    }
+    if written == 0 {
+        return Err(ArchiveError::Format(format!(
+            "no files under {prefix} in {}",
+            archive.display()
+        )));
+    }
+    Ok(written)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +148,25 @@ mod tests {
         make_zip(&z, &[("jdk/bin/java.exe", b"x"), ("jdk/release", b"JAVA_VERSION=21")]);
         extract(&z, &dir.path().join("out")).unwrap();
         assert_eq!(std::fs::read(dir.path().join("out/jdk/release")).unwrap(), b"JAVA_VERSION=21");
+    }
+
+    #[test]
+    fn extracts_only_a_subfolder_without_its_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let z = dir.path().join("pack.zip");
+        make_zip(
+            &z,
+            &[
+                ("manifest.json", b"{}"),
+                ("Pack/winhttp.dll", b"w"),
+                ("Pack/BepInEx/core/BepInEx.dll", b"b"),
+            ],
+        );
+        let out = dir.path().join("server");
+        assert_eq!(extract_zip_subdir(&z, "Pack", &out).unwrap(), 2);
+        assert_eq!(std::fs::read(out.join("BepInEx/core/BepInEx.dll")).unwrap(), b"b");
+        assert!(!out.join("manifest.json").exists());
+        assert!(extract_zip_subdir(&z, "Missing", &out).is_err());
     }
 
     #[test]

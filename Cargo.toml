@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/game-project-zomboid", "crates/host", "src-tauri"]
+members = ["crates/core", "crates/host", "crates/game-project-zomboid", "crates/monitor-proto", "crates/monitor", "crates/monitor-client", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
@@ -23,6 +23,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = "0.11"
 fs4 = "1"
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+hex = "0.4"
 
 [profile.release]
 lto = true

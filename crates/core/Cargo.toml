@@ -15,31 +15,32 @@ time.workspace = true
 rusqlite = { workspace = true, optional = true }
 bitflags.workspace = true
 dirs.workspace = true
-tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync"], optional = true }
+zip.workspace = true
+sha2.workspace = true
+fs4.workspace = true
+sysinfo.workspace = true
+hex.workspace = true
+tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync", "rt-multi-thread"], optional = true }
 reqwest = { version = "0.13", features = ["stream"], optional = true }
 futures-util = { version = "0.3", default-features = false, optional = true }
 sha1 = { version = "0.11", optional = true }
-sha2 = { workspace = true, optional = true }
-hex = { version = "0.4", optional = true }
-zip = { workspace = true, optional = true }
 flate2 = { version = "1", optional = true }
 tar = { version = "0.4", optional = true }
-fs4 = { workspace = true, optional = true }
-sysinfo = { workspace = true, optional = true }
+minisign-verify = { version = "0.2", optional = true }
+boxcar = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true
 tokio = { version = "1", features = ["rt", "macros", "rt-multi-thread"] }
+minisign = "0.7"
 
 [features]
-default = ["storage", "host-client", "net", "maintenance"]
+default = ["storage", "host-client", "net"]
 # SQLite database. Off for the small ugsm-host binary.
 storage = ["dep:rusqlite"]
 # Client side of the ugsm-host protocol (used by the app and tests).
 host-client = ["dep:tokio"]
 # Downloads, caches, runtimes, SteamCMD and game installation.
-net = ["dep:tokio", "dep:reqwest", "dep:futures-util", "dep:sha1", "dep:sha2", "dep:hex", "dep:zip", "dep:flate2", "dep:tar"]
-# Backups and diagnostics. Off for the small ugsm-host binary.
-maintenance = ["dep:zip", "dep:sha2", "dep:fs4", "dep:sysinfo"]
+net = ["dep:tokio", "dep:reqwest", "dep:futures-util", "dep:sha1", "dep:flate2", "dep:tar", "dep:minisign-verify"]
 # Registers the fake `test-game` adapter. For development builds only.
 test-game = []
