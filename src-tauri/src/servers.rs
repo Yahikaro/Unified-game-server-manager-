@@ -243,6 +243,8 @@ pub struct ServerView {
     status: ServerStatus,
     pid: Option<u32>,
     installing: bool,
+    /// The installation was interrupted: offer "continue" or "delete".
+    incomplete: bool,
     /// Set when the instance folder or manifest is missing or unreadable.
     problem: Option<String>,
 }
@@ -273,6 +275,8 @@ pub fn list_servers(state: State<'_, AppState>) -> CmdResult<Vec<ServerView>> {
                 status: l.map_or(ServerStatus::Stopped, |l| l.status),
                 pid: l.map(|l| l.pid),
                 installing: installs.contains_key(&r.id),
+                incomplete: !installs.contains_key(&r.id)
+                    && ugsm_core::servers::is_incomplete(std::path::Path::new(&r.root_path)),
                 id: r.id,
                 game_id: r.game_id,
                 name: r.name,
@@ -364,10 +368,25 @@ pub async fn create_server(app: AppHandle, state: State<'_, AppState>, request: 
     if !missing.is_empty() {
         return Err(err("agreement_required", missing.join(", ")));
     }
+    // The server is in the database (and the list) before the id is returned.
+    state.manager.register(&state.db, &prepared, &request)?;
     let id = prepared.instance.id.clone();
+    spawn_install(app, id.clone(), paths, prepared, request);
+    Ok(id)
+}
+
+/// Run the installation in the background and report it with `install-event`.
+fn spawn_install(
+    app: AppHandle,
+    id: String,
+    paths: ugsm_core::paths::AppPaths,
+    prepared: ugsm_core::servers::Prepared,
+    request: CreateRequest,
+) {
+    let state = app.state::<AppState>();
     let cancel = Arc::new(AtomicBool::new(false));
     state.installs.lock().unwrap().insert(id.clone(), cancel.clone());
-    let task_id = id.clone();
+    let task_id = id;
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
         let emit_app = app.clone();
@@ -408,7 +427,55 @@ pub async fn create_server(app: AppHandle, state: State<'_, AppState>, request: 
             },
         );
     });
-    Ok(id)
+}
+
+/// Continue an interrupted (cancelled, failed or killed) installation.
+#[tauri::command]
+pub async fn resume_install(app: AppHandle, state: State<'_, AppState>, server_id: String) -> CmdResult<()> {
+    if state.installs.lock().unwrap().contains_key(&server_id) {
+        return Err(err("installing", &server_id));
+    }
+    let row = state
+        .db
+        .lock()
+        .unwrap()
+        .server(&server_id)?
+        .ok_or_else(|| err("unknown_server", &server_id))?;
+    let root = std::path::PathBuf::from(&row.root_path);
+    let request = ugsm_core::servers::pending_install(&root).ok_or_else(|| err("nothing_to_resume", &server_id))?;
+    let paths = state.paths.lock().unwrap().clone();
+    let prepared = state.manager.prepare_resume(&paths, &request, &server_id, &root).await?;
+    spawn_install(app, server_id, paths, prepared, request);
+    Ok(())
+}
+
+/// Remove a server from the list, optionally with its folder. Backups are kept.
+#[tauri::command]
+pub fn delete_server(state: State<'_, AppState>, server_id: String, delete_files: bool) -> CmdResult<()> {
+    if state.live.lock().contains_key(&server_id) {
+        return Err(err("server_running", &server_id));
+    }
+    if state.installs.lock().unwrap().contains_key(&server_id) {
+        return Err(err("installing", &server_id));
+    }
+    let row = state
+        .db
+        .lock()
+        .unwrap()
+        .server(&server_id)?
+        .ok_or_else(|| err("unknown_server", &server_id))?;
+    let root = std::path::PathBuf::from(&row.root_path);
+    if delete_files && root.exists() {
+        // Only a folder that is this server's own: the manifest must carry its id.
+        match InstanceManifest::load(&root) {
+            Ok(m) if m.id == server_id => {}
+            _ => return Err(err("not_server_folder", root.display())),
+        }
+        std::fs::remove_dir_all(&root).map_err(|e| err("delete_failed", format!("{}: {e}", root.display())))?;
+    }
+    state.db.lock().unwrap().delete_server(&server_id)?;
+    tracing::info!(topic = "lifecycle", server = %server_id, msg_key = "lifecycle.deleted", files = delete_files, "server deleted");
+    Ok(())
 }
 
 #[tauri::command]
@@ -434,6 +501,11 @@ pub async fn start_server(app: AppHandle, state: State<'_, AppState>, server_id:
     }
     if state.installs.lock().unwrap().contains_key(&server_id) {
         return Err(err("installing", &server_id));
+    }
+    if let Ok(Some(row)) = state.db.lock().unwrap().server(&server_id)
+        && ugsm_core::servers::is_incomplete(std::path::Path::new(&row.root_path))
+    {
+        return Err(err("install_incomplete", &server_id));
     }
     let paths = state.paths.lock().unwrap().clone();
     if !state.host_exe.is_file() {

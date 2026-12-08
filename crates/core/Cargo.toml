@@ -20,7 +20,7 @@ sha2.workspace = true
 fs4.workspace = true
 sysinfo.workspace = true
 hex.workspace = true
-tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync", "rt-multi-thread"], optional = true }
+tokio = { version = "1", features = ["net", "io-util", "time", "process", "fs", "sync", "rt-multi-thread", "macros"], optional = true }
 reqwest = { version = "0.13", features = ["stream"], optional = true }
 futures-util = { version = "0.3", default-features = false, optional = true }
 sha1 = { version = "0.11", optional = true }
@@ -28,6 +28,9 @@ flate2 = { version = "1", optional = true }
 tar = { version = "0.4", optional = true }
 minisign-verify = { version = "0.2", optional = true }
 boxcar = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
 tempfile.workspace = true

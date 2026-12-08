@@ -421,6 +421,8 @@ export interface ServerView {
   status: ServerStatus;
   pid: number | null;
   installing: boolean;
+  /** The installation was interrupted: offer "continue" (resumeInstall) or "delete" (deleteServer). */
+  incomplete?: boolean;
   problem: string | null;
 }
 

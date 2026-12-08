@@ -181,6 +181,8 @@ pub fn run() {
             servers::install_preview,
             servers::create_server,
             servers::cancel_install,
+            servers::resume_install,
+            servers::delete_server,
             servers::start_server,
             servers::stop_server,
             servers::kill_server,
@@ -224,6 +226,10 @@ pub fn run() {
 
     app.run(|app, event| {
         if let RunEvent::Exit = event {
+            // Stop running installations (SteamCMD also dies with the app's job object).
+            for flag in app.state::<AppState>().installs.lock().unwrap().values() {
+                flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
             monitor::on_exit(app);
         }
         // Closing the last window keeps the app in the tray when enabled.

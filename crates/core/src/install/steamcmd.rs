@@ -95,7 +95,9 @@ impl SteamCmd {
         app_id: u32,
         branch: Option<&str>,
         on_event: &(dyn Fn(SteamEvent) + Send + Sync),
+        cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<(), InstallError> {
+        use std::sync::atomic::Ordering;
         use tokio::io::{AsyncBufReadExt, BufReader};
         std::fs::create_dir_all(install_dir).map_err(|e| InstallError::io(install_dir, e))?;
         let mut cmd = tokio::process::Command::new(self.exe());
@@ -108,15 +110,33 @@ impl SteamCmd {
         #[cfg(windows)]
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         let mut child = cmd.spawn().map_err(|e| InstallError::io(&self.exe(), e))?;
+        // Dies together with UGSM, whatever way UGSM ends.
+        super::procguard::contain(&child);
+        let pid = child.id();
         let mut lines = BufReader::new(child.stdout.take().expect("piped")).lines();
         let mut outcome: Option<SteamEvent> = None;
-        while let Ok(Some(line)) = lines.next_line().await {
-            tracing::debug!(topic = "install", line = %line, "steamcmd");
-            if let Some(ev) = parse_line(&line) {
-                if matches!(ev, SteamEvent::Success | SteamEvent::Error(_)) {
-                    outcome = Some(ev.clone());
+        let mut tick = tokio::time::interval(std::time::Duration::from_millis(250));
+        loop {
+            tokio::select! {
+                line = lines.next_line() => match line {
+                    Ok(Some(line)) => {
+                        tracing::debug!(topic = "install", line = %line, "steamcmd");
+                        if let Some(ev) = parse_line(&line) {
+                            if matches!(ev, SteamEvent::Success | SteamEvent::Error(_)) {
+                                outcome = Some(ev.clone());
+                            }
+                            on_event(ev);
+                        }
+                    }
+                    _ => break,
+                },
+                _ = tick.tick() => {
+                    if cancel.load(Ordering::SeqCst) {
+                        super::procguard::kill_tree(pid);
+                        let _ = child.kill().await;
+                        return Err(InstallError::Cancelled);
+                    }
                 }
-                on_event(ev);
             }
         }
         let _ = child.wait().await;
