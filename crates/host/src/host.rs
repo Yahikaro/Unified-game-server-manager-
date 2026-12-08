@@ -200,8 +200,8 @@ async fn read_output(ctx: Ctx, pipe: impl AsyncRead + Unpin, stream: Stream) {
         match reader.read_until(b'\n', &mut buf).await {
             Ok(0) | Err(_) => break,
             Ok(_) => {
-                // Servers do not all print UTF-8; never fail on bad bytes.
-                let line = String::from_utf8_lossy(&buf).trim_end_matches(['\r', '\n']).to_string();
+                // Servers do not all print UTF-8 (native Windows programs use the OEM code page).
+                let line = crate::decode::line(&buf).trim_end_matches(['\r', '\n']).to_string();
                 let ready = ready_text.as_deref().is_some_and(|t| line.contains(t));
                 ctx.emit(Event::Output { stream, line });
                 if ready {

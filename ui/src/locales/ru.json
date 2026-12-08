@@ -947,6 +947,11 @@
       "directory": "папка"
     },
     "minecraft": {
+      "rcon_no_password": {
+        "title": "RCON включён без пароля",
+        "explain": "В server.properties включён enable-rcon, а пароль rcon.password пустой. Minecraft в таком случае не запустит RCON, а с простым паролем им может управлять любой в сети.",
+        "action": "Задай длинный пароль в настройках или выключи RCON."
+      },
       "unsafe_level_name": {
         "title": "Небезопасное имя папки мира",
         "explain": "В server.properties level-name = «{value}». Такое имя может указывать за пределы папки сервера, поэтому UGSM берёт папку world.",

@@ -20,8 +20,16 @@ fn read_props(root: &Path) -> std::collections::BTreeMap<String, String> {
 /// instance (separators, `..`, absolute paths) falls back to `world`.
 pub fn level_name(props: &std::collections::BTreeMap<String, String>) -> String {
     let raw = props.get("level-name").map(|s| s.trim()).unwrap_or("");
-    let safe = !raw.is_empty() && raw != "." && !raw.contains("..") && !raw.contains(['/', '\\', ':']);
-    if safe { raw.to_string() } else { "world".into() }
+    if is_safe_level_name(raw) {
+        raw.to_string()
+    } else {
+        "world".into()
+    }
+}
+
+pub fn is_safe_level_name(raw: &str) -> bool {
+    let raw = raw.trim();
+    !raw.is_empty() && raw != "." && !raw.contains("..") && !raw.contains(['/', '\\', ':'])
 }
 
 fn lock_files(level: &str) -> Vec<PathBuf> {
@@ -135,6 +143,16 @@ impl DiagnosticsProvider for MinecraftJava {
                 params: [("value".to_string(), raw.to_string())].into(),
             });
         }
+        let rcon_on = props
+            .get("enable-rcon")
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
+        if rcon_on && props.get("rcon.password").is_none_or(|v| v.trim().is_empty()) {
+            out.push(AdapterFinding {
+                code: "minecraft.rcon_no_password".into(),
+                severity: crate::adapter::maintenance::FindingSeverity::Warning,
+                params: Default::default(),
+            });
+        }
         out
     }
 }
@@ -158,6 +176,18 @@ mod tests {
         }
         let p = [("level-name".to_string(), "Мир 1".to_string())].into();
         assert_eq!(level_name(&p), "Мир 1");
+    }
+
+    #[test]
+    fn rcon_without_password_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(PROPS), "enable-rcon=true\nrcon.password=\n").unwrap();
+        let inst: InstanceManifest = serde_json::from_value(
+            serde_json::json!({"schema_version":1,"id":"x","game_id":"minecraft-java","name":"T","created_at":"now"}),
+        )
+        .unwrap();
+        let f = MinecraftJava::new().extra_checks(&inst, dir.path());
+        assert!(f.iter().any(|f| f.code == "minecraft.rcon_no_password"));
     }
 
     #[test]

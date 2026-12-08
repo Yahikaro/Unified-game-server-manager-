@@ -947,6 +947,11 @@
       "directory": "folder"
     },
     "minecraft": {
+      "rcon_no_password": {
+        "title": "RCON is on without a password",
+        "explain": "enable-rcon is on in server.properties but rcon.password is empty. Minecraft will not start RCON then, and with a weak password anyone on the network could control the server.",
+        "action": "Set a long password in the settings or turn RCON off."
+      },
       "unsafe_level_name": {
         "title": "Unsafe world folder name",
         "explain": "level-name in server.properties is \"{value}\". Such a name can point outside the server folder, so UGSM uses the world folder instead.",

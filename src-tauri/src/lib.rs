@@ -3,6 +3,7 @@
 
 mod catalog;
 mod commands;
+mod exit;
 mod i18n;
 mod maintenance;
 mod mods_commands;
@@ -238,6 +239,10 @@ pub fn run() {
             let close_to_tray = app.state::<AppState>().settings.lock().unwrap().behavior.close_to_tray;
             if close_to_tray {
                 api.prevent_exit();
+            } else if !app.state::<AppState>().live.ids().is_empty() {
+                // Closing the last window quits: ask about running servers first.
+                api.prevent_exit();
+                exit::request_quit(app);
             }
         }
     });

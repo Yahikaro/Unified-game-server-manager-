@@ -340,6 +340,26 @@ pub async fn run_diagnostics(app: AppHandle, server_id: Option<String>) -> CmdRe
     blocking(move || run_report(&app.state::<AppState>(), server_id.as_deref())).await
 }
 
+/// Take (or reuse) the backup that must exist before a risky change to a server.
+pub fn backup_before_change(state: &AppState, id: &str, reason: &str) -> CmdResult<&'static str> {
+    let s = server(state, id)?;
+    let manifest = s.manifest()?;
+    let targets = backup::targets_for(s.adapter.as_ref(), &manifest, &s.root);
+    let target = targets
+        .iter()
+        .find(|t| t.before_changes)
+        .or(targets.first())
+        .cloned()
+        .ok_or_else(|| CommandError::new("backup_source_missing", id))?;
+    with_target(state, id, &target.id, |ctx| {
+        backup::recover_interrupted(&ctx.store_dir)?;
+        Ok(match backup::ensure_before_change(ctx, reason)? {
+            BeforeChange::Created(_) => "created",
+            BeforeChange::AlreadyCurrent => "already_current",
+        })
+    })
+}
+
 #[tauri::command]
 pub async fn apply_fix(app: AppHandle, server_id: Option<String>, finding_id: String) -> CmdResult<AppliedFix> {
     blocking(move || {
@@ -352,21 +372,7 @@ pub async fn apply_fix(app: AppHandle, server_id: Option<String>, finding_id: St
         if let Some(id) = server_id.as_deref() {
             let s = server(&state, id)?;
             if fix_touches_server(&fix, &s.root) {
-                let manifest = s.manifest()?;
-                let targets = backup::targets_for(s.adapter.as_ref(), &manifest, &s.root);
-                let target = targets
-                    .iter()
-                    .find(|t| t.before_changes)
-                    .or(targets.first())
-                    .cloned()
-                    .ok_or_else(|| CommandError::new("backup_source_missing", id))?;
-                backup_state = with_target(&state, id, &target.id, |ctx| {
-                    backup::recover_interrupted(&ctx.store_dir)?;
-                    Ok(match backup::ensure_before_change(ctx, "fix")? {
-                        BeforeChange::Created(_) => "created",
-                        BeforeChange::AlreadyCurrent => "already_current",
-                    })
-                })?;
+                backup_state = backup_before_change(&state, id, "fix")?;
             }
         }
         let record = diagnostics::apply_fix(&fix, &journal_root(&state, server_id.as_deref())?)?;

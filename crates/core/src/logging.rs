@@ -178,11 +178,11 @@ impl TopicLogs {
         let (retention, max_bytes) = (st.retention, st.max_bytes);
         let open = &mut st.open;
         if !open.contains_key(topic) {
-            // First write this session: start a new file, keep the last one.
-            let has_content = std::fs::metadata(self.active_path(topic))
-                .map(|m| m.len() > 0)
-                .unwrap_or(false);
-            if has_content {
+            // First write this session. With two files, keep appending to the
+            // active one until it is full: rotating on every launch would push
+            // an old error out after just two restarts. With one file, start clean.
+            let size = std::fs::metadata(self.active_path(topic)).map(|m| m.len()).unwrap_or(0);
+            if size > 0 && (retention < 2 || size >= max_bytes) {
                 self.rotate_files(topic, retention)?;
             }
             open.insert(topic.to_owned(), self.open_fresh(topic)?);
@@ -377,19 +377,27 @@ mod tests {
     #[test]
     fn never_more_than_two_files_per_topic_across_sessions() {
         let dir = tempfile::tempdir().unwrap();
+        // Each launch is a new TopicLogs; a small file keeps growing, so old lines survive restarts.
         for session in 0..5 {
-            let l = logs(dir.path(), 2, 1_000_000);
+            let l = logs(dir.path(), 2, 40);
             l.write_line("lifecycle", &format!("session {session}")).unwrap();
         }
         assert_eq!(log_files(dir.path()), ["lifecycle.1.log", "lifecycle.log"]);
-        assert_eq!(
-            std::fs::read_to_string(dir.path().join("lifecycle.log")).unwrap(),
-            "session 4\n"
-        );
-        assert_eq!(
-            std::fs::read_to_string(dir.path().join("lifecycle.1.log")).unwrap(),
-            "session 3\n"
-        );
+        let all = std::fs::read_to_string(dir.path().join("lifecycle.1.log")).unwrap()
+            + &std::fs::read_to_string(dir.path().join("lifecycle.log")).unwrap();
+        // 5 lines of 10 bytes cannot all fit in 2 x 40 bytes... but the last four do.
+        assert!(all.contains("session 4") && all.contains("session 3") && all.contains("session 2"));
+    }
+
+    #[test]
+    fn restarts_do_not_drop_old_errors() {
+        let dir = tempfile::tempdir().unwrap();
+        logs(dir.path(), 2, 1_000_000).write_line("app", "old error").unwrap();
+        for _ in 0..3 {
+            logs(dir.path(), 2, 1_000_000).write_line("app", "start").unwrap();
+        }
+        let text = std::fs::read_to_string(dir.path().join("app.log")).unwrap();
+        assert!(text.starts_with("old error\n"));
     }
 
     #[test]
@@ -415,7 +423,7 @@ mod tests {
     fn retention_is_clamped_to_two() {
         let dir = tempfile::tempdir().unwrap();
         for _ in 0..4 {
-            logs(dir.path(), 9, 1000).write_line("app", "x").unwrap();
+            logs(dir.path(), 9, 1).write_line("app", "x").unwrap();
         }
         assert_eq!(log_files(dir.path()).len(), 2);
     }
@@ -423,8 +431,9 @@ mod tests {
     #[test]
     fn cleanup_spares_active_files() {
         let dir = tempfile::tempdir().unwrap();
-        logs(dir.path(), 2, 1000).write_line("modding", "old").unwrap();
-        let l = logs(dir.path(), 2, 1000);
+        // Full file from an earlier session: rotated into `modding.1.log` on the next launch.
+        logs(dir.path(), 2, 3).write_line("modding", "old").unwrap();
+        let l = logs(dir.path(), 2, 3);
         l.write_line("app", "now").unwrap();
         l.write_line("modding", "new").unwrap();
         // A stale topic file from an earlier session that is not active now.
