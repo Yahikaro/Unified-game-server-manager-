@@ -1,6 +1,19 @@
-<script lang="ts">
+<script module lang="ts">
   import type { ConfigField } from "../lib/types";
-  import { t, tOpt } from "../lib/i18n.svelte";
+  import { t } from "../lib/i18n.svelte";
+
+  /** Error text for a field value, or null when the value is valid. */
+  export function fieldError(f: ConfigField, v: unknown): string | null {
+    const k = f.kind;
+    if (k.type === "integer" && (typeof v !== "number" || v < k.min || v > k.max)) return t("config.error.range", { min: k.min, max: k.max });
+    if (k.type === "port" && (typeof v !== "number" || v < 1 || v > 65535)) return t("config.error.port");
+    if (k.type === "text" && typeof v === "string" && [...v].length > k.max_len) return t("config.error.too_long", { n: k.max_len });
+    return null;
+  }
+</script>
+
+<script lang="ts">
+  import { tOpt } from "../lib/i18n.svelte";
   import Toggle from "./Toggle.svelte";
 
   let {
@@ -17,11 +30,7 @@
   }
 
   export function errorFor(f: ConfigField, v: unknown): string | null {
-    const k = f.kind;
-    if (k.type === "integer" && (typeof v !== "number" || v < k.min || v > k.max)) return t("config.error.range", { min: k.min, max: k.max });
-    if (k.type === "port" && (typeof v !== "number" || v < 1 || v > 65535)) return t("config.error.port");
-    if (k.type === "text" && typeof v === "string" && [...v].length > k.max_len) return t("config.error.too_long", { n: k.max_len });
-    return null;
+    return fieldError(f, v);
   }
 </script>
 

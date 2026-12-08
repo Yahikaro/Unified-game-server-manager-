@@ -1,6 +1,6 @@
 <script lang="ts">
   import StatusDot from "../components/StatusDot.svelte";
-  import { api } from "../lib/api";
+  import { api, isCommandError } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import { servers } from "../lib/servers.svelte";
   import type { GameEntry } from "../lib/types";
@@ -9,6 +9,17 @@
     $props();
 
   const list = $derived(servers.list.filter((s) => s.game_id === game.id));
+  let error = $state<string | null>(null);
+
+  async function start(id: string) {
+    error = null;
+    try {
+      await api.startServer(id);
+    } catch (e) {
+      error = isCommandError(e) ? t(`errors.${e.code}`, { message: e.message }) : t("errors.generic", { message: String(e) });
+    }
+  }
+
   const canInstall = $derived(game.capabilities.includes("INSTALL"));
 </script>
 
@@ -18,6 +29,8 @@
     <h1>{t(game.title_key)}</h1>
     {#if canInstall}<button class="btn primary" onclick={oncreate}>{t("servers.create")}</button>{/if}
   </header>
+
+  {#if error}<p class="notice fail" role="alert">{error}</p>{/if}
 
   {#if list.length === 0}
     <div class="empty">
@@ -44,7 +57,7 @@
           </button>
           {#if !s.installing && !s.problem}
             {#if s.status === "stopped" || s.status === "crashed"}
-              <button class="btn" onclick={() => api.startServer(s.id)}>{t("server.start")}</button>
+              <button class="btn" onclick={() => start(s.id)}>{t("server.start")}</button>
             {:else if s.status === "running"}
               <button class="btn" onclick={() => api.stopServer(s.id)}>{t("server.stop")}</button>
             {/if}
