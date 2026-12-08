@@ -4,6 +4,7 @@
 pub mod archive;
 pub mod cache;
 pub mod java;
+pub mod procguard;
 pub mod steamcmd;
 
 use crate::adapter::install::{InstallPlan, InstallStep, RuntimeKind};
@@ -248,7 +249,13 @@ pub async fn execute(
                     }
                 };
                 steam
-                    .app_update(&resolve(env.instance_root, dir), *app_id, branch.as_deref(), &on_event)
+                    .app_update(
+                        &resolve(env.instance_root, dir),
+                        *app_id,
+                        branch.as_deref(),
+                        &on_event,
+                        env.cancel,
+                    )
                     .await?;
             }
             InstallStep::Run {

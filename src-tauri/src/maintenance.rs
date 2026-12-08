@@ -125,7 +125,7 @@ fn with_target<T>(
 ) -> CmdResult<T> {
     let server = server(state, server_id)?;
     let manifest = server.manifest()?;
-    let target = backup::targets_for(server.adapter.as_ref(), &manifest)
+    let target = backup::targets_for(server.adapter.as_ref(), &manifest, &server.root)
         .into_iter()
         .find(|t| t.id == target_id)
         .ok_or_else(|| CommandError::new("backup_slot_empty", target_id))?;
@@ -158,7 +158,7 @@ pub async fn list_backups(app: AppHandle, server_id: String) -> CmdResult<Vec<ba
         let server = server(&state, &server_id)?;
         let manifest = server.manifest()?;
         let dir = backups_dir(&state);
-        backup::targets_for(server.adapter.as_ref(), &manifest)
+        backup::targets_for(server.adapter.as_ref(), &manifest, &server.root)
             .iter()
             .map(|t| Ok(backup::status(&backup::store_dir(&dir, &server_id, &t.id), t, &server.root)?))
             .collect()
@@ -353,7 +353,7 @@ pub async fn apply_fix(app: AppHandle, server_id: Option<String>, finding_id: St
             let s = server(&state, id)?;
             if fix_touches_server(&fix, &s.root) {
                 let manifest = s.manifest()?;
-                let targets = backup::targets_for(s.adapter.as_ref(), &manifest);
+                let targets = backup::targets_for(s.adapter.as_ref(), &manifest, &s.root);
                 let target = targets
                     .iter()
                     .find(|t| t.before_changes)
@@ -410,7 +410,7 @@ fn maintenance_pass(state: &AppState, startup: bool) {
         if startup && let Err(e) = backup::cleanup_stale_restore_undo(&s.root, RESTORE_UNDO_MAX_AGE) {
             tracing::warn!(topic = "backup", msg_key = "backup.undo_cleanup_failed", error = %e, "restore undo cleanup failed");
         }
-        for target in backup::targets_for(s.adapter.as_ref(), &manifest) {
+        for target in backup::targets_for(s.adapter.as_ref(), &manifest, &s.root) {
             let store = backup::store_dir(&dir, &s.id, &target.id);
             if startup
                 && store.exists()

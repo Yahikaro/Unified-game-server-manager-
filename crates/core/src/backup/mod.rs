@@ -269,7 +269,7 @@ pub fn default_target() -> BackupTargetSpec {
 }
 
 /// Backup targets of a server: the adapter's, or [`default_target`].
-pub fn targets_for(adapter: &dyn GameAdapter, instance: &InstanceManifest) -> Vec<BackupTargetSpec> {
-    let targets = adapter.backups().map(|b| b.targets(instance)).unwrap_or_default();
+pub fn targets_for(adapter: &dyn GameAdapter, instance: &InstanceManifest, root: &Path) -> Vec<BackupTargetSpec> {
+    let targets = adapter.backups().map(|b| b.targets_in(instance, root)).unwrap_or_default();
     if targets.is_empty() { vec![default_target()] } else { targets }
 }

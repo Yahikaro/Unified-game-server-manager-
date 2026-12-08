@@ -34,6 +34,11 @@ pub struct BackupTargetSpec {
 pub trait BackupProvider: Send + Sync {
     /// Backup targets of this server. At least one.
     fn targets(&self, instance: &InstanceManifest) -> Vec<BackupTargetSpec>;
+    /// Same, for adapters whose targets depend on files of the instance (for
+    /// example the world folder name). Defaults to [`Self::targets`].
+    fn targets_in(&self, instance: &InstanceManifest, _root: &Path) -> Vec<BackupTargetSpec> {
+        self.targets(instance)
+    }
 }
 
 // ---------------------------------------------------------------------------

@@ -115,3 +115,50 @@ async fn create_install_start_stop() {
     );
     assert!(paths.logs_dir.join("servers").join(&id).join("console.log").exists());
 }
+
+#[tokio::test]
+async fn registered_server_is_listed_and_incomplete_until_installed() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = BaseDirs {
+        roaming: dir.path().join("roaming"),
+        local: dir.path().join("local"),
+        documents: dir.path().join("docs"),
+    };
+    let paths = AppPaths::resolve(&base, &Default::default());
+    let db = Mutex::new(Database::open_in_memory().unwrap());
+    let mut registry = Registry::new();
+    registry.register(Arc::new(TestGame::new()));
+    let mgr = ServerManager {
+        registry,
+        fetcher: Arc::new(NoNet),
+    };
+    let req = CreateRequest {
+        game_id: "test-game".into(),
+        name: "Недоустановленный".into(),
+        version: None,
+        variant: None,
+        config: BTreeMap::new(),
+        accepted_agreements: vec![],
+        root: None,
+    };
+    let prepared = mgr.prepare(&paths, &req).await.unwrap();
+    mgr.register(&db, &prepared, &req).unwrap();
+    // In the list right away, marked unfinished, request kept for "continue".
+    assert!(db.lock().unwrap().server(&prepared.instance.id).unwrap().is_some());
+    assert!(ugsm_core::servers::is_incomplete(&prepared.root));
+    assert_eq!(ugsm_core::servers::pending_install(&prepared.root).unwrap(), req);
+
+    // Continuing keeps the id and the folder even though the folder is not empty.
+    let again = mgr
+        .prepare_resume(&paths, &req, &prepared.instance.id, &prepared.root)
+        .await
+        .unwrap();
+    assert_eq!(again.instance.id, prepared.instance.id);
+    assert_eq!(again.root, prepared.root);
+
+    mgr.install(&db, &paths, &again, &req.config, &AtomicBool::new(false), &|_| {})
+        .await
+        .unwrap();
+    assert!(!ugsm_core::servers::is_incomplete(&prepared.root));
+    assert_eq!(db.lock().unwrap().servers().unwrap().len(), 1);
+}

@@ -946,6 +946,13 @@
       "file": "file",
       "directory": "folder"
     },
+    "minecraft": {
+      "unsafe_level_name": {
+        "title": "Unsafe world folder name",
+        "explain": "level-name in server.properties is \"{value}\". Such a name can point outside the server folder, so UGSM uses the world folder instead.",
+        "action": "Set a plain folder name without slashes or dots in the settings."
+      }
+    },
     "dir_not_writable": {
       "title": "Can't write to folder: {dir}",
       "explain": "UGSM can't create files in {path}.",

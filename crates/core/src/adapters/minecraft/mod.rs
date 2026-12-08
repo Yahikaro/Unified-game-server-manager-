@@ -5,6 +5,7 @@
 //! `instance.json` under `"minecraft"`.
 
 pub mod catalog;
+pub mod maintenance;
 pub mod mods;
 pub mod properties;
 
@@ -26,8 +27,8 @@ use std::time::Duration;
 pub const GAME_ID: &str = "minecraft-java";
 pub const EULA_KEY: &str = "games.minecraft-java.eula";
 const EULA_URL: &str = "https://aka.ms/MinecraftEULA";
-const JAR: &str = "server.jar";
-const PROPS: &str = "server.properties";
+pub(crate) const JAR: &str = "server.jar";
+pub(crate) const PROPS: &str = "server.properties";
 const FABRIC_VANILLA_JAR: &str = "server-vanilla.jar";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -164,6 +165,12 @@ impl GameAdapter for MinecraftJava {
     }
     fn mods(&self) -> Option<&dyn ModPlatform> {
         Some(&self.mods)
+    }
+    fn backups(&self) -> Option<&dyn BackupProvider> {
+        Some(self)
+    }
+    fn diagnostics(&self) -> Option<&dyn DiagnosticsProvider> {
+        Some(self)
     }
 }
 

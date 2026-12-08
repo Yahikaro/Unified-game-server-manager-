@@ -35,6 +35,21 @@ pub struct CreateRequest {
     pub root: Option<PathBuf>,
 }
 
+/// File that exists while a server is not fully installed.
+pub fn install_marker(root: &Path) -> PathBuf {
+    root.join(crate::instance::MANIFEST_DIR).join("installing.json")
+}
+
+/// The request of an unfinished installation, if the server has one.
+pub fn pending_install(root: &Path) -> Option<CreateRequest> {
+    serde_json::from_slice(&std::fs::read(install_marker(root)).ok()?).ok()
+}
+
+/// Whether the server folder carries the "not fully installed" marker.
+pub fn is_incomplete(root: &Path) -> bool {
+    install_marker(root).is_file()
+}
+
 /// Sortable unique id (time + randomness), safe for file and pipe names.
 pub fn new_id() -> String {
     use std::hash::{BuildHasher, Hasher};
@@ -100,6 +115,16 @@ impl ServerManager {
 
     /// Validate the request and compute the install plan. Nothing is written.
     pub async fn prepare(&self, paths: &AppPaths, req: &CreateRequest) -> Result<Prepared> {
+        self.prepare_with(paths, req, None).await
+    }
+
+    /// Like [`Self::prepare`] for an interrupted installation: the server
+    /// keeps its id and folder, and the folder may already hold files.
+    pub async fn prepare_resume(&self, paths: &AppPaths, req: &CreateRequest, id: &str, root: &Path) -> Result<Prepared> {
+        self.prepare_with(paths, req, Some((id, root))).await
+    }
+
+    async fn prepare_with(&self, paths: &AppPaths, req: &CreateRequest, resume: Option<(&str, &Path)>) -> Result<Prepared> {
         let name = req.name.trim();
         if name.is_empty() || name.chars().count() > 64 {
             return Err(Error::InvalidInput {
@@ -113,6 +138,7 @@ impl ServerManager {
             reason: "this game cannot be installed".into(),
         })?;
         let root = match &req.root {
+            _ if resume.is_some() => resume.map(|(_, r)| r.to_path_buf()).unwrap_or_default(),
             Some(r) if !r.is_absolute() => {
                 return Err(Error::InvalidInput {
                     field: "root",
@@ -139,7 +165,7 @@ impl ServerManager {
         let plan = installer.plan_async(&install_req, &options, self.fetcher.as_ref()).await?;
         let mut instance = InstanceManifest {
             schema_version: INSTANCE_SCHEMA_VERSION,
-            id: new_id(),
+            id: resume.map(|(i, _)| i.to_string()).unwrap_or_else(new_id),
             game_id: req.game_id.clone(),
             name: name.to_string(),
             created_at: now(),
@@ -163,6 +189,33 @@ impl ServerManager {
             schema.plan_write(&instance, &root, &req.config)?;
         }
         Ok(Prepared { instance, root, plan })
+    }
+
+    /// Write the manifest, add the server to the database and mark it as
+    /// "installing". Done before the command returns, so the server is in the
+    /// list as soon as the caller knows its id. The marker holds the request so
+    /// an interrupted installation can be continued.
+    pub fn register(&self, db: &std::sync::Mutex<Database>, prepared: &Prepared, request: &CreateRequest) -> Result<()> {
+        let Prepared { instance, root, .. } = prepared;
+        std::fs::create_dir_all(root).map_err(|e| Error::io(root, e))?;
+        instance.save(root)?;
+        let marker = install_marker(root);
+        let json = serde_json::to_vec(request).map_err(|e| Error::InvalidInput {
+            field: "request",
+            reason: e.to_string(),
+        })?;
+        crate::fsutil::write_atomic(&marker, &json)?;
+        let db = db.lock().unwrap_or_else(|p| p.into_inner());
+        if db.server(&instance.id)?.is_none() {
+            db.insert_server(&ServerRow {
+                id: instance.id.clone(),
+                game_id: instance.game_id.clone(),
+                name: instance.name.clone(),
+                root_path: root.display().to_string(),
+                created_at: instance.created_at.clone(),
+            })?;
+        }
+        Ok(())
     }
 
     /// Write the manifest, register the server, run the install plan and
@@ -206,6 +259,7 @@ impl ServerManager {
             return Err(e.into());
         }
         self.apply_config(instance, root, initial_config)?;
+        let _ = std::fs::remove_file(install_marker(root));
         tracing::info!(topic = "install", server = %instance.id, msg_key = "install.finished", "installation finished");
         Ok(())
     }
