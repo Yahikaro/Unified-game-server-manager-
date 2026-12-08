@@ -419,7 +419,16 @@ pub fn cancel_install(state: State<'_, AppState>, server_id: String) {
 }
 
 #[tauri::command]
-pub fn start_server(app: AppHandle, state: State<'_, AppState>, server_id: String) -> CmdResult<()> {
+pub async fn start_server(app: AppHandle, state: State<'_, AppState>, server_id: String) -> CmdResult<()> {
+    // «Перезапустить»: хост уже сообщил `stopped`, но запись `live` убирается
+    // только после закрытия пайпа. Ждём этого, а не отвечаем `already_running`.
+    for _ in 0..150 {
+        let status = state.live.lock().get(&server_id).map(|l| l.status);
+        match status {
+            Some(ServerStatus::Stopped | ServerStatus::Crashed) => tokio::time::sleep(Duration::from_millis(100)).await,
+            _ => break,
+        }
+    }
     if state.live.lock().contains_key(&server_id) {
         return Err(err("already_running", &server_id));
     }

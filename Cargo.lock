@@ -1424,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "game-project-zomboid"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -5264,7 +5264,7 @@ dependencies = [
 
 [[package]]
 name = "ugsm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "game-project-zomboid",
  "rusqlite",
@@ -5288,7 +5288,7 @@ dependencies = [
 
 [[package]]
 name = "ugsm-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bitflags",
  "boxcar",
@@ -5318,7 +5318,7 @@ dependencies = [
 
 [[package]]
 name = "ugsm-host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "serde_json",
@@ -5343,7 +5343,7 @@ dependencies = [
 
 [[package]]
 name = "ugsm-monitor-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "minisign-verify",
  "serde",
@@ -5359,7 +5359,7 @@ dependencies = [
 
 [[package]]
 name = "ugsm-monitor-proto"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "schemars 1.2.3",

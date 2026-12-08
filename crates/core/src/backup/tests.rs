@@ -658,7 +658,10 @@ fn schedule_and_due() {
 #[test]
 fn targets_from_adapter_or_default() {
     let game = crate::adapter::test_game::TestGame::new();
-    let ids: Vec<String> = targets_for(&game, &instance()).into_iter().map(|t| t.id).collect();
+    let ids: Vec<String> = targets_for(&game, &instance(), Path::new("."))
+        .into_iter()
+        .map(|t| t.id)
+        .collect();
     assert_eq!(ids, ["world", "server"]);
     let d = default_target();
     assert_eq!(d.id, "server");

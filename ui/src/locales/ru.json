@@ -946,6 +946,13 @@
       "file": "файл",
       "directory": "папка"
     },
+    "minecraft": {
+      "unsafe_level_name": {
+        "title": "Небезопасное имя папки мира",
+        "explain": "В server.properties level-name = «{value}». Такое имя может указывать за пределы папки сервера, поэтому UGSM берёт папку world.",
+        "action": "Поставь в настройках обычное имя папки без слэшей и точек."
+      }
+    },
     "dir_not_writable": {
       "title": "Нет записи в папку: {dir}",
       "explain": "UGSM не может создавать файлы в {path}.",
