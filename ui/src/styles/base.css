@@ -98,9 +98,109 @@ button {
   color: var(--c-danger);
 }
 
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--c-text-2);
+}
+
+.btn.ghost:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.btn.danger-fill {
+  background: var(--c-danger);
+  border-color: transparent;
+  color: var(--c-ink-inverse);
+}
+
+.btn.sm {
+  height: 30px;
+  padding: 0 var(--s-3);
+  font-size: var(--fs-sm);
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Form controls */
+.input {
+  height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-chip);
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-wash);
+}
+
+/* Chips: short status words, always text + colour */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-chip);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip.ok {
+  background: var(--c-run-wash);
+  color: var(--c-run);
+}
+
+.chip.warn {
+  background: var(--c-busy-wash);
+  color: var(--c-busy);
+}
+
+.chip.fail {
+  background: var(--c-fail-wash);
+  color: var(--c-fail);
+}
+
+/* In-screen notices */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-sm);
+}
+
+.notice.info > svg {
+  color: var(--c-accent);
+}
+
+.notice.ok {
+  background: var(--c-run-wash);
+  color: var(--c-run);
+}
+
+.notice.warn {
+  background: var(--c-busy-wash);
+  color: var(--c-busy);
+}
+
+.notice.fail {
+  background: var(--c-fail-wash);
+  color: var(--c-fail);
 }
 
 ::-webkit-scrollbar {

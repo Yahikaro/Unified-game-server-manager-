@@ -242,7 +242,16 @@ fn mod_checks(ctx: &Context, set: &ModSet, cat: &ModCatalog, out: &mut Vec<Findi
         if let Ok(serde_json::Value::Object(m)) = serde_json::to_value(i) {
             for (k, v) in m {
                 if k != "code" {
-                    f = f.p(&k, v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()));
+                    let text = match &v {
+                        serde_json::Value::String(s) => s.clone(),
+                        serde_json::Value::Array(a) => a
+                            .iter()
+                            .map(|x| x.as_str().map(str::to_string).unwrap_or_else(|| x.to_string()))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        other => other.to_string(),
+                    };
+                    f = f.p(&k, text);
                 }
             }
         }

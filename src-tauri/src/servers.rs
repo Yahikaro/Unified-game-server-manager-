@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tokio::sync::mpsc;
+use tokio::sync::{broadcast, mpsc};
 use ugsm_core::adapter::config::ConfigField;
 use ugsm_core::adapter::lifecycle::ServerStatus;
 use ugsm_core::adapter::versions::{GameVersion, Variant};
@@ -32,12 +32,37 @@ struct LiveServer {
     tx: mpsc::Sender<Request>,
 }
 
-#[derive(Default)]
-pub struct Live(Mutex<HashMap<String, LiveServer>>);
+pub struct Live(Mutex<HashMap<String, LiveServer>>, broadcast::Sender<(String, String)>);
+
+impl Default for Live {
+    fn default() -> Self {
+        Self(Mutex::default(), broadcast::channel(1024).0)
+    }
+}
 
 impl Live {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, LiveServer>> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Current status; a server without a live host is stopped.
+    pub fn status(&self, server_id: &str) -> ServerStatus {
+        self.lock().get(server_id).map_or(ServerStatus::Stopped, |l| l.status)
+    }
+
+    /// Channel to the server's host, if it is running.
+    pub fn sender(&self, server_id: &str) -> Option<mpsc::Sender<Request>> {
+        self.lock().get(server_id).map(|l| l.tx.clone())
+    }
+
+    /// Console lines of all servers as `(server_id, line)`, from now on.
+    pub fn subscribe_output(&self) -> broadcast::Receiver<(String, String)> {
+        self.1.subscribe()
+    }
+
+    /// Whether UGSM has a live host for this server (running, starting or stopping).
+    pub fn is_running(&self, server_id: &str) -> bool {
+        self.lock().contains_key(server_id)
     }
 }
 
@@ -95,6 +120,7 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
         };
         let (tx, mut rx) = mpsc::channel::<Request>(32);
         if let Event::Hello { status, pid, .. } = &hello {
+            register_with_monitor(&app, &server_id, *pid);
             app.state::<AppState>().live.lock().insert(
                 server_id.clone(),
                 LiveServer {
@@ -130,6 +156,10 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
                         {
                             l.status = *status;
                         }
+                        if let Event::Output { line, .. } = &ev {
+                            // Nobody listening is the normal case.
+                            let _ = app.state::<AppState>().live.1.send((server_id.clone(), line.clone()));
+                        }
                         if let Event::Exited { code, expected } = &ev {
                             let level_crash = !expected;
                             if level_crash {
@@ -146,7 +176,11 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
             }
         }
         let state = app.state::<AppState>();
-        let last = state.live.lock().remove(&server_id).map(|l| l.status);
+        let removed = state.live.lock().remove(&server_id);
+        if let Some(l) = &removed {
+            crate::monitor::unwatch_servers(&app, &[l.pid]);
+        }
+        let last = removed.map(|l| l.status);
         let _ = state.db.lock().unwrap().clear_runtime(&server_id);
         // A host that vanished while the server was active was killed.
         if last.is_some_and(|s| s != ServerStatus::Stopped && s != ServerStatus::Crashed) {
@@ -162,6 +196,31 @@ fn attach(app: AppHandle, server_id: String, wait: Duration) {
             );
         }
     });
+}
+
+/// Lets the optional monitoring module track this server's process.
+fn register_with_monitor(app: &AppHandle, server_id: &str, pid: u32) {
+    if pid == 0 {
+        return;
+    }
+    let row = app
+        .state::<AppState>()
+        .db
+        .lock()
+        .unwrap()
+        .servers()
+        .ok()
+        .and_then(|rows| rows.into_iter().find(|r| r.id == server_id));
+    let (label, game) = row.map_or((server_id.to_owned(), None), |r| (r.name, Some(r.game_id)));
+    crate::monitor::watch_servers(
+        app,
+        &[ugsm_monitor_proto::WatchedProcess {
+            pid,
+            label,
+            server_id: Some(server_id.to_owned()),
+            game,
+        }],
+    );
 }
 
 /// On startup, reconnect to servers that kept running while the app was closed.
@@ -262,9 +321,8 @@ pub struct InstallPreview {
 fn free_space(path: &std::path::Path) -> Option<u64> {
     // Walk up to an existing ancestor and find its disk.
     let existing = path.ancestors().find(|p| p.exists())?;
-    let disks = sysinfo::Disks::new_with_refreshed_list();
+    let disks = sysinfo::Disks::new_with_refreshed_list().ok()?;
     disks
-        .list()
         .iter()
         .filter(|d| existing.starts_with(d.mount_point()))
         .max_by_key(|d| d.mount_point().as_os_str().len())
@@ -444,11 +502,12 @@ pub fn console_commands(
 
 fn system_info() -> ugsm_core::adapter::advisor::SystemInfo {
     use sysinfo::{MemoryRefreshKind, RefreshKind, System};
-    let sys = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()));
+    let total = System::new_with_specifics(RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()))
+        .map_or(0, |sys| sys.total_memory());
     ugsm_core::adapter::advisor::SystemInfo {
-        total_ram_mb: sys.total_memory() / (1024 * 1024),
+        total_ram_mb: total / (1024 * 1024),
         logical_cpus: std::thread::available_parallelism().map_or(1, |n| n.get() as u32),
-        physical_cpus: System::physical_core_count().map(|n| n as u32),
+        physical_cpus: System::physical_core_count().ok().map(|n| n as u32),
     }
 }
 

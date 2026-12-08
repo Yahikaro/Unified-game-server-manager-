@@ -5,6 +5,7 @@
 //! `instance.json` under `"minecraft"`.
 
 pub mod catalog;
+pub mod mods;
 pub mod properties;
 
 use crate::adapter::config::*;
@@ -94,6 +95,7 @@ impl McData {
 
 pub struct MinecraftJava {
     descriptor: GameDescriptor,
+    mods: mods::MinecraftMods,
 }
 
 impl Default for MinecraftJava {
@@ -119,6 +121,15 @@ impl MinecraftJava {
                 },
                 adapter_version: "0.1.0".into(),
             },
+            mods: mods::MinecraftMods::new(),
+        }
+    }
+
+    /// Same adapter with a given Modrinth client (tests: recorded responses).
+    pub fn with_modrinth(client: std::sync::Arc<crate::mods::modrinth::Modrinth>) -> Self {
+        Self {
+            mods: mods::MinecraftMods::with_client(client),
+            ..Self::new()
         }
     }
 }
@@ -150,6 +161,9 @@ impl GameAdapter for MinecraftJava {
     }
     fn advisor(&self) -> Option<&dyn Advisor> {
         Some(self)
+    }
+    fn mods(&self) -> Option<&dyn ModPlatform> {
+        Some(&self.mods)
     }
 }
 

@@ -1,0 +1,714 @@
+{
+  "$defs": {
+    "Capability": {
+      "description": "A capability is announced only if it works on this machine; the UI hides\nor explains whatever is missing instead of drawing empty charts.",
+      "oneOf": [
+        {
+          "const": "system",
+          "description": "System CPU and memory.",
+          "type": "string"
+        },
+        {
+          "const": "process",
+          "description": "Per-process CPU, memory and disk for watched processes.",
+          "type": "string"
+        },
+        {
+          "const": "history",
+          "description": "`history.query`.",
+          "type": "string"
+        },
+        {
+          "const": "temperature",
+          "description": "At least one temperature sensor is readable.",
+          "type": "string"
+        },
+        {
+          "const": "disk_io",
+          "description": "System disk read/write throughput.",
+          "type": "string"
+        },
+        {
+          "const": "network",
+          "description": "System network throughput.",
+          "type": "string"
+        },
+        {
+          "const": "game_clients",
+          "description": "Game clients are detected automatically.",
+          "type": "string"
+        },
+        {
+          "const": "process_network",
+          "description": "Per-process network traffic. Not implemented in module 0.1.",
+          "type": "string"
+        }
+      ]
+    },
+    "GroupTotals": {
+      "properties": {
+        "cpu_percent": {
+          "format": "float",
+          "type": "number"
+        },
+        "disk_read_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "disk_write_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mem_bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_percent",
+        "mem_bytes",
+        "disk_read_bps",
+        "disk_write_bps"
+      ],
+      "type": "object"
+    },
+    "Groups": {
+      "properties": {
+        "clients": {
+          "$ref": "#/$defs/GroupTotals"
+        },
+        "other": {
+          "$ref": "#/$defs/GroupTotals",
+          "description": "Whole system minus servers and clients."
+        },
+        "servers": {
+          "$ref": "#/$defs/GroupTotals"
+        }
+      },
+      "required": [
+        "servers",
+        "clients",
+        "other"
+      ],
+      "type": "object"
+    },
+    "HelloParams": {
+      "properties": {
+        "client": {
+          "description": "`ugsm/<version>`.",
+          "type": "string"
+        },
+        "protocol": {
+          "description": "Protocol versions the client speaks, e.g. `[\"1.0\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "client",
+        "protocol"
+      ],
+      "type": "object"
+    },
+    "HelloResult": {
+      "properties": {
+        "capabilities": {
+          "description": "What actually works on this machine right now.",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "type": "array"
+        },
+        "module": {
+          "description": "`ugsm-monitor/<version>`.",
+          "type": "string"
+        },
+        "protocol": {
+          "description": "Chosen protocol version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "protocol",
+        "capabilities"
+      ],
+      "type": "object"
+    },
+    "HistoryQuery": {
+      "properties": {
+        "from_ms": {
+          "description": "Unix ms, inclusive.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "series": {
+          "description": "Names from `series::ALL`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "step_ms": {
+          "description": "Desired bucket size. The module may pick a larger one (its storage\nresolution for that age: 1 s, 10 s or 60 s) and reports what it used.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "to_ms": {
+          "description": "Unix ms, exclusive.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "series",
+        "from_ms",
+        "to_ms"
+      ],
+      "type": "object"
+    },
+    "HistoryResult": {
+      "properties": {
+        "series": {
+          "items": {
+            "$ref": "#/$defs/HistorySeries"
+          },
+          "type": "array"
+        },
+        "start_ms": {
+          "description": "Start of the first bucket, aligned to `step_ms`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "step_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_ms",
+        "step_ms",
+        "series"
+      ],
+      "type": "object"
+    },
+    "HistorySeries": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Bucket averages; `null` where nothing was recorded.",
+          "items": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "object"
+    },
+    "ModuleConfig": {
+      "description": "Module settings, persisted by the module. In a request every field is\noptional and only given fields change; the result is the full effective set.",
+      "properties": {
+        "background_history": {
+          "description": "Keep sampling history (every 10 s) while no client is connected.\nWhen false the module exits shortly after the last client leaves.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "history_max_mb": {
+          "description": "Cap for the history file, MB.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ProcessKind": {
+      "oneOf": [
+        {
+          "const": "server",
+          "description": "A game server started by UGSM (registered with `process.watch`).",
+          "type": "string"
+        },
+        {
+          "const": "client",
+          "description": "A game client detected by the module.",
+          "type": "string"
+        }
+      ]
+    },
+    "ProcessMetrics": {
+      "properties": {
+        "alive": {
+          "description": "False if the process has exited; metrics are then zero.",
+          "type": "boolean"
+        },
+        "cpu_percent": {
+          "description": "Share of the whole machine, 0..=100.",
+          "format": "float",
+          "type": "number"
+        },
+        "disk_read_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "disk_write_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "game": {
+          "description": "Game id (adapter id for servers, detection id for clients).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/ProcessKind"
+        },
+        "label": {
+          "description": "Server name from UGSM, or the client's display name.",
+          "type": "string"
+        },
+        "mem_bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "net_rx_bps": {
+          "description": "`null` unless the `process_network` capability is present.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "net_tx_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "server_id": {
+          "description": "UGSM server id for servers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "pid",
+        "kind",
+        "label",
+        "alive",
+        "cpu_percent",
+        "mem_bytes",
+        "disk_read_bps",
+        "disk_write_bps"
+      ],
+      "type": "object"
+    },
+    "Request": {
+      "description": "A request (with `id`) or a notification (without).",
+      "properties": {
+        "id": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "jsonrpc": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "params": true
+      },
+      "required": [
+        "jsonrpc",
+        "method"
+      ],
+      "type": "object"
+    },
+    "Response": {
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RpcError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "description": "`null` only when the request could not be parsed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "jsonrpc": {
+          "type": "string"
+        },
+        "result": true
+      },
+      "required": [
+        "jsonrpc"
+      ],
+      "type": "object"
+    },
+    "RpcError": {
+      "properties": {
+        "code": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "data": true,
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "SensorKind": {
+      "enum": [
+        "cpu",
+        "gpu",
+        "other"
+      ],
+      "type": "string"
+    },
+    "Snapshot": {
+      "properties": {
+        "groups": {
+          "$ref": "#/$defs/Groups"
+        },
+        "processes": {
+          "description": "Watched servers and detected game clients.",
+          "items": {
+            "$ref": "#/$defs/ProcessMetrics"
+          },
+          "type": "array"
+        },
+        "system": {
+          "$ref": "#/$defs/SystemMetrics"
+        },
+        "ts_ms": {
+          "description": "Unix time, ms.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ts_ms",
+        "system",
+        "processes",
+        "groups"
+      ],
+      "type": "object"
+    },
+    "SubscribeParams": {
+      "properties": {
+        "interval_ms": {
+          "description": "At least `MIN_INTERVAL_MS`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "interval_ms"
+      ],
+      "type": "object"
+    },
+    "SubscribeResult": {
+      "properties": {
+        "interval_ms": {
+          "description": "Interval actually used.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "interval_ms"
+      ],
+      "type": "object"
+    },
+    "SystemMetrics": {
+      "properties": {
+        "cpu_logical_cores": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cpu_percent": {
+          "description": "Whole machine, 0..=100.",
+          "format": "float",
+          "type": "number"
+        },
+        "disk_read_bps": {
+          "description": "`null` if disk counters are unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "disk_write_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "mem_total_bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mem_used_bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "net_rx_bps": {
+          "description": "`null` if network counters are unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "net_tx_bps": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "temperatures": {
+          "description": "Readable sensors only; empty if none.",
+          "items": {
+            "$ref": "#/$defs/Temperature"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "cpu_percent",
+        "cpu_logical_cores",
+        "mem_used_bytes",
+        "mem_total_bytes",
+        "temperatures"
+      ],
+      "type": "object"
+    },
+    "Temperature": {
+      "properties": {
+        "celsius": {
+          "format": "float",
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/$defs/SensorKind"
+        },
+        "label": {
+          "description": "Sensor label as the OS reports it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "celsius"
+      ],
+      "type": "object"
+    },
+    "UnwatchParams": {
+      "properties": {
+        "pids": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "pids"
+      ],
+      "type": "object"
+    },
+    "WatchParams": {
+      "properties": {
+        "processes": {
+          "description": "Added or updated by pid.",
+          "items": {
+            "$ref": "#/$defs/WatchedProcess"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "processes"
+      ],
+      "type": "object"
+    },
+    "WatchResult": {
+      "properties": {
+        "watched": {
+          "description": "Pids watched after the call.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "watched"
+      ],
+      "type": "object"
+    },
+    "WatchedProcess": {
+      "properties": {
+        "game": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "server_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "pid",
+        "label"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/Yahikaro/Unified-game-server-manager-/docs/protocol/monitor-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Response"
+    }
+  ],
+  "description": "JSON-RPC 2.0 messages, one per line. Payload types are under $defs; params/result of each method are listed in x-methods.",
+  "title": "UGSM monitoring protocol v1",
+  "x-methods": {
+    "hello": {
+      "params": "HelloParams",
+      "result": "HelloResult"
+    },
+    "history.query": {
+      "params": "HistoryQuery",
+      "result": "HistoryResult"
+    },
+    "metrics": {
+      "notification": true,
+      "params": "Snapshot"
+    },
+    "module.configure": {
+      "params": "ModuleConfig",
+      "result": "ModuleConfig"
+    },
+    "module.shutdown": {
+      "params": null,
+      "result": null
+    },
+    "process.unwatch": {
+      "params": "UnwatchParams",
+      "result": "WatchResult"
+    },
+    "process.watch": {
+      "params": "WatchParams",
+      "result": "WatchResult"
+    },
+    "subscribe": {
+      "params": "SubscribeParams",
+      "result": "SubscribeResult"
+    },
+    "system.snapshot": {
+      "params": null,
+      "result": "Snapshot"
+    },
+    "unsubscribe": {
+      "params": null,
+      "result": null
+    }
+  }
+}
