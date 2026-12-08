@@ -1,6 +1,6 @@
 <script lang="ts">
   import AdvicePanel from "../components/AdvicePanel.svelte";
-  import ConfigForm from "../components/ConfigForm.svelte";
+  import ConfigForm, { fieldError } from "../components/ConfigForm.svelte";
   import { api, isCommandError } from "../lib/api";
   import { formatBytes } from "../lib/format";
   import { i18n, t } from "../lib/i18n.svelte";
@@ -93,7 +93,9 @@
         ? version !== null
         : step === "check"
           ? (preview?.agreements ?? []).every((a) => accepted.includes(a.label_key)) && !notEnoughSpace
-          : true,
+          : step === "settings"
+            ? (preview?.fields ?? []).every((f) => fieldError(f, values[f.id]) === null)
+            : true,
   );
 
   async function next() {
