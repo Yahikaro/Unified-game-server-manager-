@@ -21,7 +21,7 @@ pub use store::{Installed, Store};
 pub use version::Version;
 
 /// Minisign public key that signs module releases.
-pub const PUBLIC_KEY: &str = "RWTcchOthfe3G8q4kH1wtXrxTahuhD7s1QsF11CyJ/26hv/Lk8j4mL0W";
+pub const PUBLIC_KEY: &str = "RWQRsILO5uhtVFRG/AyO6fwu9rVeF0uA6vnfDbeMacCJvqw4rKgc2YKm";
 
 /// File name of the module executable, inside the release zip and installed.
 pub const EXE_NAME: &str = "ugsm-monitor.exe";
