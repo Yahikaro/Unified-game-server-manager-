@@ -13,6 +13,7 @@
 
 pub mod bepinex;
 pub mod maintenance;
+pub mod mods;
 pub mod output;
 pub mod settings;
 pub mod thunderstore;
@@ -22,6 +23,8 @@ use crate::adapter::config::*;
 use crate::adapter::console::*;
 use crate::adapter::install::*;
 use crate::adapter::lifecycle::*;
+use crate::adapter::maintenance::{BackupProvider, DiagnosticsProvider};
+use crate::adapter::mods::ModPlatform;
 use crate::adapter::versions::{GameVersion, Variant, VersionCatalog};
 use crate::adapter::*;
 use crate::instance::{InstanceManifest, LoaderInfo};
@@ -134,6 +137,15 @@ impl GameAdapter for Valheim {
         Some(self)
     }
     fn output_parser(&self) -> Option<&dyn OutputParser> {
+        Some(self)
+    }
+    fn mods(&self) -> Option<&dyn ModPlatform> {
+        Some(self)
+    }
+    fn backups(&self) -> Option<&dyn BackupProvider> {
+        Some(self)
+    }
+    fn diagnostics(&self) -> Option<&dyn DiagnosticsProvider> {
         Some(self)
     }
     // No `console()`: the dedicated server does not read commands from stdin.
