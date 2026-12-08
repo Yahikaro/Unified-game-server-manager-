@@ -81,7 +81,6 @@ impl Error {
             Error::InvalidInput { .. } => "invalid_input",
             Error::Adapter { code, .. } => code,
             Error::Op { code, .. } => code,
-            Error::Adapter { code, .. } => code,
         }
     }
 
