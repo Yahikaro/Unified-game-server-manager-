@@ -13,17 +13,24 @@ name: Monitor module release
 on:
   push:
     tags: ["monitor-v*"]
+  # Run from the Actions tab on `main`: releases the version in
+  # crates/monitor/Cargo.toml and creates the tag monitor-v<version> at this
+  # commit. Optionally name an existing tag to release instead.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release, e.g. monitor-v0.1.0"
-        required: true
+        description: "Optional: existing tag to release, e.g. monitor-v0.1.0. Empty = current main."
+        required: false
 
 permissions:
   contents: read
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  # Tag the run was asked for: pushed tag or the dispatch input. Empty when
+  # dispatched without one; then the tag is derived from the crate version.
+  REQUESTED_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  # What to build: the tag if given, else the commit the run started on.
+  SOURCE_REF: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || github.sha }}
 
 jobs:
   build:
@@ -31,10 +38,17 @@ jobs:
     runs-on: windows-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
+      - name: Only main may release without a tag
+        if: ${{ env.REQUESTED_TAG == '' && github.ref != 'refs/heads/main' }}
+        shell: bash
+        run: |
+          echo "::error::Run this workflow on main, or name an existing tag."
+          exit 1
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.SOURCE_REF }}
       - name: Signing key present
         shell: bash
         env:
@@ -48,14 +62,21 @@ jobs:
         id: version
         shell: bash
         run: |
-          case "$TAG" in monitor-v*) ;; *) echo "::error::Tag '$TAG' must look like monitor-v<version>"; exit 1;; esac
-          ver="${TAG#monitor-v}"
           crate=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/monitor/Cargo.toml | head -n1)
-          if [ "$ver" != "$crate" ]; then
-            echo "::error::Tag version $ver does not match crates/monitor/Cargo.toml version $crate"
-            exit 1
+          if [ -z "$REQUESTED_TAG" ]; then
+            ver="$crate"
+            tag="monitor-v$crate"
+          else
+            tag="$REQUESTED_TAG"
+            case "$tag" in monitor-v*) ;; *) echo "::error::Tag '$tag' must look like monitor-v<version>"; exit 1;; esac
+            ver="${tag#monitor-v}"
+            if [ "$ver" != "$crate" ]; then
+              echo "::error::Tag version $ver does not match crates/monitor/Cargo.toml version $crate"
+              exit 1
+            fi
           fi
           echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Tests
@@ -85,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.SOURCE_REF }}
       - uses: actions/download-artifact@v4
         with:
           name: monitor-zip
@@ -117,6 +138,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           cat > notes.md <<EOF
           Optional monitoring module for UGSM, version $VERSION (Windows x64).
@@ -125,7 +147,21 @@ jobs:
           - Install, update or remove it from UGSM; the app downloads this release and checks the SHA-256 checksum and the minisign signature before installing.
           - Manual check: \`minisign -Vm ugsm-monitor-$VERSION-x64.zip -P <key from crates/monitor-client/src/lib.rs>\`.
           EOF
-          gh release create "$TAG" --verify-tag --title "Monitoring module $VERSION" --notes-file notes.md \
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Bump the version in crates/monitor/Cargo.toml."
+            exit 1
+          fi
+          if [ -n "$REQUESTED_TAG" ]; then
+            target=(--verify-tag)
+          else
+            # Dispatched from main: a tag left over from an earlier failed run
+            # (no release behind it) is replaced, and the release creates it here.
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
+            fi
+            target=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$TAG" "${target[@]}" --title "Monitoring module $VERSION" --notes-file notes.md \
             dist/ugsm-monitor-$VERSION-x64.zip \
             dist/ugsm-monitor-$VERSION-x64.zip.sha256 \
             dist/ugsm-monitor-$VERSION-x64.zip.minisig
