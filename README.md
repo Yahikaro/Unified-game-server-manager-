@@ -11,6 +11,20 @@ Windows-приложение для создания, настройки, мод
 
 Стек: Tauri 2 · Rust · Svelte 5 · SQLite.
 
+## Скриншоты
+
+| Библиотека серверов | Мастер создания |
+|---|---|
+| ![Библиотека](docs/screenshots/library.png) | ![Мастер](docs/screenshots/wizard.png) |
+
+| Консоль сервера | Настройки сервера |
+|---|---|
+| ![Консоль](docs/screenshots/server-console.png) | ![Настройки сервера](docs/screenshots/server-settings.png) |
+
+![Настройки приложения](docs/screenshots/settings.png)
+
+Версия приложения (`v0.x.y`, из `Cargo.toml`) показана внизу боковой панели и в «Настройки → О программе». До `v1.0` версии идут как `v0.N.0`.
+
 ## Разработка
 
 ```bash
