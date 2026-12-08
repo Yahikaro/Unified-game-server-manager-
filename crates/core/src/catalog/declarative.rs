@@ -173,9 +173,51 @@ impl GameAdapter for DeclarativeAdapter {
     }
 }
 
+const XNA_URL: &str = "https://www.microsoft.com/download/details.aspx?id=20914";
+
+/// Fail with a readable error when a Windows component the server needs is
+/// missing, instead of letting the game crash with a .NET exception.
+fn check_components(requires: &[String]) -> Result<()> {
+    for id in requires {
+        if id == "xna40" && cfg!(windows) && !xna40_installed() {
+            return Err(crate::Error::Adapter {
+                game: "catalog",
+                code: "catalog.xna_missing",
+                message: XNA_URL.into(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Microsoft XNA Framework 4.0 Redistributable sets `Installed=1` in the 32-bit registry view.
+#[cfg(windows)]
+fn xna40_installed() -> bool {
+    use std::os::windows::process::CommandExt;
+    ["/reg:32", "/reg:64"].iter().any(|view| {
+        std::process::Command::new("reg")
+            .args([
+                "query",
+                r"HKLM\SOFTWARE\Microsoft\XNA\Framework\v4.0",
+                "/v",
+                "Installed",
+                view,
+            ])
+            .creation_flags(0x0800_0000)
+            .output()
+            .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains("0x1"))
+    })
+}
+
+#[cfg(not(windows))]
+fn xna40_installed() -> bool {
+    true
+}
+
 impl Lifecycle for DeclarativeAdapter {
     fn launch_spec(&self, inst: &InstanceManifest, ctx: &LaunchContext) -> Result<LaunchSpec> {
         let p = self.platform()?;
+        check_components(&p.requires)?;
         let root = &ctx.instance_root;
         let values = self.values_from_files(root)?;
         let mut args: Vec<String> = p.args.iter().map(|a| self.expand(a, root, &values)).collect();
