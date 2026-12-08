@@ -27,12 +27,21 @@ pub enum Error {
     UnknownGame(String),
     #[error("could not determine the user's {0} directory")]
     NoUserDir(&'static str),
+    /// The adapter does not implement this optional operation (key = feature).
+    #[error("not supported: {0}")]
+    Unsupported(&'static str),
+    /// A mod operation failed; `code` is a key under `errors.mods.*`.
+    #[error("mods: {code}: {message}")]
+    Mods { code: &'static str, message: String },
     #[cfg(feature = "net")]
     #[error(transparent)]
     Install(#[from] crate::install::InstallError),
     #[cfg(feature = "net")]
     #[error(transparent)]
     Net(#[from] crate::net::NetError),
+    #[cfg(feature = "net")]
+    #[error(transparent)]
+    Catalog(#[from] crate::catalog::store::StoreError),
     #[error("invalid input for {field}: {reason}")]
     InvalidInput { field: &'static str, reason: String },
     /// Error reported by a game adapter. `code` is a stable, game-scoped key
@@ -43,6 +52,10 @@ pub enum Error {
         code: &'static str,
         message: String,
     },
+    /// A failed operation with its own localized explanation
+    /// (`errors.<code>`), e.g. `backup_no_space`, `restore_server_running`.
+    #[error("{code}: {detail}")]
+    Op { code: &'static str, detail: String },
 }
 
 impl Error {
@@ -57,12 +70,24 @@ impl Error {
             Error::InvalidSetting { .. } => "invalid_setting",
             Error::UnknownGame(_) => "unknown_game",
             Error::NoUserDir(_) => "no_user_dir",
+            Error::Unsupported(_) => "unsupported",
+            Error::Mods { code, .. } => code,
             #[cfg(feature = "net")]
             Error::Install(e) => e.code(),
             #[cfg(feature = "net")]
             Error::Net(_) => "install.network",
+            #[cfg(feature = "net")]
+            Error::Catalog(e) => e.code(),
             Error::InvalidInput { .. } => "invalid_input",
             Error::Adapter { code, .. } => code,
+            Error::Op { code, .. } => code,
+        }
+    }
+
+    pub fn op(code: &'static str, detail: impl Into<String>) -> Self {
+        Error::Op {
+            code,
+            detail: detail.into(),
         }
     }
 

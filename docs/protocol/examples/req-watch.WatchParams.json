@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":2,"method":"process.watch","params":{"processes":[{"pid":4312,"label":"Выживание с друзьями","server_id":"mc-1","game":"minecraft-java"}]}}

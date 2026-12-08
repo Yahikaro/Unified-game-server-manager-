@@ -16,6 +16,9 @@ pub enum Error {
     Rcon(String),
     #[error("not found: {0}")]
     NotFound(String),
+    /// Steam Workshop / SteamCMD / Steam Web API failure (download, details).
+    #[error("Steam Workshop: {0}")]
+    Workshop(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

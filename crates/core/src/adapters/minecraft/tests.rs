@@ -226,10 +226,10 @@ fn capabilities_are_derived() {
         Capabilities::CONFIG,
         Capabilities::CONSOLE_INPUT,
         Capabilities::SAFE_SAVE,
+        Capabilities::MODS,
     ] {
         assert!(caps.contains(c), "{c:?}");
     }
-    assert!(!caps.contains(Capabilities::MODS));
 }
 
 #[test]

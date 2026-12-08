@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":5,"result":{"start_ms":1764910800000,"step_ms":10000,"series":[{"name":"system.cpu","values":[31.5,null,40.25]},{"name":"servers.cpu","values":[12.0,null,18.5]}]}}

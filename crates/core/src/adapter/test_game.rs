@@ -4,6 +4,7 @@
 use super::config::*;
 use super::console::*;
 use super::lifecycle::*;
+use super::maintenance::*;
 use super::*;
 use crate::instance::InstanceManifest;
 use serde_json::json;
@@ -64,6 +65,15 @@ impl GameAdapter for TestGame {
         Some(self)
     }
     fn save_control(&self) -> Option<&dyn SaveControl> {
+        Some(self)
+    }
+    fn backups(&self) -> Option<&dyn BackupProvider> {
+        Some(self)
+    }
+    fn diagnostics(&self) -> Option<&dyn DiagnosticsProvider> {
+        Some(self)
+    }
+    fn mods(&self) -> Option<&dyn ModPlatform> {
         Some(self)
     }
 }
@@ -217,6 +227,66 @@ impl SaveControl for TestGame {
     }
     fn thaw_commands(&self) -> Vec<String> {
         vec!["save-on".into()]
+    }
+}
+
+impl BackupProvider for TestGame {
+    fn targets(&self, _: &InstanceManifest) -> Vec<BackupTargetSpec> {
+        vec![
+            BackupTargetSpec {
+                id: "world".into(),
+                title_key: "backups.target.world".into(),
+                include: vec!["world".into(), "server.properties".into()],
+                exclude: vec![],
+                default_interval_minutes: Some(60),
+                before_changes: false,
+            },
+            BackupTargetSpec {
+                id: "server".into(),
+                title_key: "backups.target.server".into(),
+                include: vec![".".into()],
+                exclude: vec!["logs".into()],
+                default_interval_minutes: None,
+                before_changes: true,
+            },
+        ]
+    }
+}
+
+impl DiagnosticsProvider for TestGame {
+    fn ports(&self, inst: &InstanceManifest, root: &Path) -> Vec<PortSpec> {
+        let port = self
+            .read(inst, root)
+            .ok()
+            .and_then(|v| v.get("port").and_then(|p| p.as_u64()))
+            .and_then(|p| u16::try_from(p).ok())
+            .unwrap_or(27000);
+        vec![PortSpec {
+            port,
+            udp: false,
+            purpose_key: "diag.port_purpose.game".into(),
+            setting: Some(KeyValueRef {
+                file: "server.properties".into(),
+                key: "port".into(),
+            }),
+        }]
+    }
+    fn required_paths(&self, _: &InstanceManifest) -> Vec<RequiredPath> {
+        vec![
+            RequiredPath {
+                path: "fake-server".into(),
+                kind: RequiredKind::File,
+                creatable: false,
+            },
+            RequiredPath {
+                path: "world".into(),
+                kind: RequiredKind::Directory,
+                creatable: true,
+            },
+        ]
+    }
+    fn java(&self, _: &InstanceManifest) -> Option<JavaRequirement> {
+        None
     }
 }
 

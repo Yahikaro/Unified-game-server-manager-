@@ -3,14 +3,17 @@
   import Library from "./screens/Library.svelte";
   import Upcoming from "./screens/Upcoming.svelte";
   import Diagnostics from "./screens/Diagnostics.svelte";
+  import Backups from "./screens/Backups.svelte";
+  import Monitoring from "./screens/Monitoring.svelte";
   import SettingsScreen from "./screens/Settings.svelte";
+  import Mods from "./screens/Mods.svelte";
   import GameServers from "./screens/GameServers.svelte";
   import Wizard from "./screens/Wizard.svelte";
   import Server from "./screens/Server.svelte";
   import { servers } from "./lib/servers.svelte";
   import { api, isDevBackend } from "./lib/api";
-  import { i18n, t } from "./lib/i18n.svelte";
-  import type { Bootstrap, SettingsSaved } from "./lib/types";
+  import { addGameStrings, i18n, t } from "./lib/i18n.svelte";
+  import type { Bootstrap, LibraryUpdate, SettingsSaved } from "./lib/types";
 
   let boot = $state<Bootstrap | null>(null);
   let failure = $state<string | null>(null);
@@ -23,6 +26,7 @@
   api
     .bootstrap()
     .then((b) => {
+      addGameStrings(b.game_strings ?? {});
       boot = b;
       const s = new URLSearchParams(location.search).get("section");
       if (s) section = s as Section;
@@ -42,6 +46,12 @@
     root.toggle("reduce-motion", boot.settings.appearance.reduce_motion);
     root.toggle("no-transparency", !boot.settings.appearance.transparency);
   });
+
+  // A game package was installed or removed: new games for the wizard and their text.
+  function onlibrary(u: LibraryUpdate) {
+    addGameStrings(u.game_strings);
+    if (boot) boot = { ...boot, games: u.games, game_strings: u.game_strings };
+  }
 
   function onsaved(r: SettingsSaved) {
     if (boot) boot = { ...boot, settings: r.settings, paths: r.paths };
@@ -65,7 +75,13 @@
       {#if boot.settings_recovered}
         <p class="banner" role="alert">{t("settings.recovered")}</p>
       {/if}
-      {#if section === "library" && view?.kind === "game" && viewGame}
+      {#if section === "monitoring"}
+        <Monitoring />
+      {:else if section === "backups"}
+        <Backups />
+      {:else if section === "mods"}
+        <Mods />
+      {:else if section === "library" && view?.kind === "game" && viewGame}
         {@const g = viewGame}
         <GameServers
           game={g}
@@ -85,13 +101,13 @@
           onback={() => (view = { kind: "game", game: v.game })}
         />
       {:else if section === "library"}
-        <Library games={boot.games.map((g) => ({ ...g, server_count: servers.list.filter((s) => s.game_id === g.id).length }))} onopen={(id) => (view = { kind: "game", game: id })} />
+        <Library games={boot.games.map((g) => ({ ...g, server_count: servers.list.filter((s) => s.game_id === g.id).length }))} onopen={(id) => (view = { kind: "game", game: id })} onupdate={onlibrary} />
       {:else if section === "diagnostics"}
         <Diagnostics />
       {:else if section === "settings"}
         <SettingsScreen settings={boot.settings} paths={boot.paths} version={boot.version} {onsaved} />
       {:else}
-        <Upcoming {section} />
+        <Upcoming section={section as "mods" | "monitoring"} />
       {/if}
     </main>
   </div>
