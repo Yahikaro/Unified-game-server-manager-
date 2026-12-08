@@ -3,6 +3,7 @@
 //! Runs one game server and serves its console over a local socket until the
 //! server exits. See `docs/architecture/05-process-management.md`.
 
+mod decode;
 mod host;
 mod platform;
 

@@ -9,7 +9,7 @@ use crate::instance::InstanceManifest;
 use crate::net::fake::FakeFetcher;
 use serde_json::json;
 
-pub const TERRARIA_PACKAGE: &str = include_str!("../../../../catalog/packages/terraria/1.0.0.json");
+pub const TERRARIA_PACKAGE: &str = include_str!("../../../../catalog/packages/terraria/1.0.1.json");
 
 /// Glyph names `ui/src/components/GameGlyph.svelte` draws. Keep in sync.
 pub const GLYPHS: &[&str] = &[
@@ -150,7 +150,7 @@ fn tile_states_are_honest() {
         state(&tiles(&c, &[], &ctx(&old, Os::Windows, "0.1.0")), "terraria"),
         TileState::UpdateAvailable
     );
-    let cur: std::collections::BTreeMap<_, _> = [("terraria".to_string(), "1.0.0".to_string())].into();
+    let cur: std::collections::BTreeMap<_, _> = [("terraria".to_string(), "1.0.1".to_string())].into();
     assert_eq!(
         state(&tiles(&c, &[], &ctx(&cur, Os::Windows, "0.1.0")), "terraria"),
         TileState::Installed
@@ -316,7 +316,7 @@ fn terraria_entry() -> CatalogGame {
 }
 
 const PKG_URL: &str =
-    "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.0.json";
+    "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.1.json";
 
 #[tokio::test]
 async fn install_verifies_hash_and_survives_restart() {
@@ -340,7 +340,7 @@ async fn install_verifies_hash_and_survives_restart() {
 
     let pkg = store.install(&f, &terraria_entry(), Os::Windows).await.unwrap();
     assert_eq!(pkg.id, "terraria");
-    assert_eq!(store.installed()["terraria"].version, "1.0.0");
+    assert_eq!(store.installed()["terraria"].version, "1.0.1");
 
     // Next start: loaded from disk, offline.
     let again = CatalogStore::new(dir.path(), None);
@@ -447,4 +447,10 @@ async fn refresh_accepts_only_signed_newer_catalogs_and_works_offline() {
     // A damaged cache falls back to the bundled catalog instead of failing.
     std::fs::write(dir.path().join("catalog.json"), b"{broken").unwrap();
     assert_eq!(store.current().1, CatalogSource::Bundled);
+}
+
+#[test]
+fn terraria_declares_its_xna_requirement() {
+    let p = terraria();
+    assert_eq!(p.platforms[&Os::Windows].requires, ["xna40"]);
 }

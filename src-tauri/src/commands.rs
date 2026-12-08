@@ -220,7 +220,7 @@ pub fn open_folder(app: AppHandle, state: State<'_, AppState>, kind: String) -> 
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
     tracing::info!(topic = "app", msg_key = "app.quit", "quit requested");
-    app.exit(0);
+    crate::exit::request_quit(&app);
 }
 
 #[tauri::command]

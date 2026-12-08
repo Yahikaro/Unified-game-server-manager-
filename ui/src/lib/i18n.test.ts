@@ -17,6 +17,14 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+function rustFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return name === "target" || name === "node_modules" || name === "tests" ? [] : rustFiles(p);
+    return name.endsWith(".rs") && name !== "tests.rs" ? [p] : [];
+  });
+}
+
 const srcDir = join(import.meta.dirname, "..");
 
 describe("locales", () => {
@@ -41,6 +49,26 @@ describe("locales", () => {
     for (const k of used) expect(typeof lookup(dictionaries.ru, k), k).toBe("string");
   });
 
+  it("every literal i18n key in Rust adapters exists", () => {
+    const crates = join(import.meta.dirname, "..", "..", "..", "crates");
+    const used = new Set<string>();
+    for (const f of rustFiles(crates)) {
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(/"((?:games|backup|backups|diag|config|errors)\.[a-z0-9_\-]+(?:\.[a-z0-9_\-]+)+)"/g)) used.add(m[1]);
+    }
+    expect(used.size).toBeGreaterThan(10);
+    for (const k of used) expect(typeof lookup(dictionaries.ru, k), k).toBe("string");
+  });
+
+  it("Project Zomboid texts exist in both languages", () => {
+    for (const lang of ["ru", "en"] as const) {
+      const d = dictionaries[lang];
+      for (const k of ["title", "config.public_name", "config.memory_mb", "console.save", "limitations.no_save_freeze"]) {
+        expect(typeof lookup(d, `games.project-zomboid.${k}`), `${lang}:${k}`).toBe("string");
+      }
+    }
+  });
+
   it("components contain no Cyrillic literals (all text lives in locales)", () => {
     for (const f of sourceFiles(srcDir)) {
       if (f.includes("locales")) continue;
@@ -62,6 +90,6 @@ describe("plurals", () => {
 
   it("interpolates", () => {
     expect(translate("ru", "library.servers_count.few", { n: 3 })).toBe("3 сервера");
-    expect(translate("en", "settings.about.version", { v: "1.0" })).toBe("Version 1.0");
+    expect(translate("en", "settings.about.version", { v: "1.0" })).toBe("v1.0");
   });
 });

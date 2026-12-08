@@ -60,6 +60,11 @@ impl Live {
         self.1.subscribe()
     }
 
+    /// Servers that have a live host.
+    pub fn ids(&self) -> Vec<String> {
+        self.lock().keys().cloned().collect()
+    }
+
     /// Whether UGSM has a live host for this server (running, starting or stopping).
     pub fn is_running(&self, server_id: &str) -> bool {
         self.lock().contains_key(server_id)
@@ -637,9 +642,31 @@ pub fn server_config(state: State<'_, AppState>, server_id: String) -> CmdResult
 }
 
 #[tauri::command]
-pub fn save_server_config(state: State<'_, AppState>, server_id: String, values: BTreeMap<String, Value>) -> CmdResult<()> {
-    let (m, root) = load_instance(&state, &server_id)?;
-    state.manager.apply_config(&m, &root, &values)?;
-    tracing::info!(topic = "app", server = %server_id, msg_key = "config.saved", "server settings saved");
-    Ok(())
+pub async fn save_server_config(app: AppHandle, server_id: String, values: BTreeMap<String, Value>) -> CmdResult<()> {
+    // Off the main thread: a copy of a running server talks to its host.
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (m, root) = {
+            let row = state
+                .db
+                .lock()
+                .unwrap()
+                .server(&server_id)?
+                .ok_or_else(|| err("unknown_server", &server_id))?;
+            let root = PathBuf::from(row.root_path);
+            (InstanceManifest::load(&root)?, root)
+        };
+        // A change that swaps the loaded world (level-name, seed) gets a copy first.
+        let adapter = state.manager.registry.get(&m.game_id)?;
+        if let Some(schema) = adapter.config()
+            && schema.plan_write(&m, &root, &values)?.requires_backup
+        {
+            crate::maintenance::backup_before_change(&state, &server_id, "config")?;
+        }
+        state.manager.apply_config(&m, &root, &values)?;
+        tracing::info!(topic = "app", server = %server_id, msg_key = "config.saved", "server settings saved");
+        Ok(())
+    })
+    .await
+    .map_err(|e| err("generic", e))?
 }

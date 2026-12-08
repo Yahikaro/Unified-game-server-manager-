@@ -19,7 +19,7 @@ pub fn create(app: &AppHandle, lang: Language) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => crate::show_main_window(app),
-            "quit" => app.exit(0),
+            "quit" => crate::exit::request_quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

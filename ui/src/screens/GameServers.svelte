@@ -10,16 +10,28 @@
     $props();
 
   const list = $derived(servers.list.filter((s) => s.game_id === game.id));
+  let error = $state<string | null>(null);
   let deleting = $state<{ id: string; name: string } | null>(null);
-  let resumeError = $state<string | null>(null);
+
+  const describe = (e: unknown) =>
+    isCommandError(e) ? t(`errors.${e.code}`, { message: e.message }) : t("errors.generic", { message: String(e) });
+
+  async function start(id: string) {
+    error = null;
+    try {
+      await api.startServer(id);
+    } catch (e) {
+      error = describe(e);
+    }
+  }
 
   async function resume(id: string) {
-    resumeError = null;
+    error = null;
     try {
       await api.resumeInstall(id);
       await servers.refresh();
     } catch (e) {
-      resumeError = isCommandError(e) ? t(`errors.${e.code}`, { message: e.message }) : t("errors.generic", { message: String(e) });
+      error = describe(e);
     }
   }
 
@@ -32,6 +44,8 @@
     <h1>{t(game.title_key)}</h1>
     {#if canInstall}<button class="btn primary" onclick={oncreate}>{t("servers.create")}</button>{/if}
   </header>
+
+  {#if error}<p class="notice fail" role="alert">{error}</p>{/if}
 
   {#if list.length === 0}
     <div class="empty">
@@ -63,7 +77,7 @@
             <button class="btn danger" onclick={() => (deleting = { id: s.id, name: s.name })}>{t("server.delete.button")}</button>
           {:else if !s.installing && !s.problem}
             {#if s.status === "stopped" || s.status === "crashed"}
-              <button class="btn" onclick={() => api.startServer(s.id)}>{t("server.start")}</button>
+              <button class="btn" onclick={() => start(s.id)}>{t("server.start")}</button>
             {:else if s.status === "running"}
               <button class="btn" onclick={() => api.stopServer(s.id)}>{t("server.stop")}</button>
             {/if}
@@ -77,7 +91,6 @@
       {/each}
     </ul>
   {/if}
-  {#if resumeError}<p class="notice fail" role="alert">{resumeError}</p>{/if}
 </section>
 
 {#if deleting}

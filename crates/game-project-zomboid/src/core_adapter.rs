@@ -153,6 +153,31 @@ impl Default for ProjectZomboid {
     }
 }
 
+/// Steam branches of the server app: the wizard's "version" step. `public` is
+/// the default branch, `unstable` the beta (Build 42), `legacy41` the old Build 41.
+impl ugsm_core::adapter::versions::VersionCatalog for ProjectZomboid {
+    fn variants(&self) -> Vec<ugsm_core::adapter::versions::Variant> {
+        Vec::new()
+    }
+
+    fn list<'a>(
+        &'a self,
+        _variant: Option<&'a str>,
+        _fetcher: &'a dyn ugsm_core::net::Fetcher,
+    ) -> ugsm_core::net::BoxFuture<'a, ugsm_core::Result<Vec<ugsm_core::adapter::versions::GameVersion>>> {
+        use ugsm_core::adapter::versions::GameVersion;
+        Box::pin(async {
+            Ok(["public", "unstable", "legacy41"]
+                .into_iter()
+                .map(|id| GameVersion {
+                    id: id.into(),
+                    stable: id != "unstable",
+                })
+                .collect())
+        })
+    }
+}
+
 impl GameAdapter for ProjectZomboid {
     fn descriptor(&self) -> &GameDescriptor {
         &self.descriptor
@@ -161,6 +186,9 @@ impl GameAdapter for ProjectZomboid {
         self
     }
     fn installer(&self) -> Option<&dyn Installer> {
+        Some(self)
+    }
+    fn versions(&self) -> Option<&dyn ugsm_core::adapter::versions::VersionCatalog> {
         Some(self)
     }
     fn config(&self) -> Option<&dyn ConfigSchema> {
@@ -540,6 +568,47 @@ mod tests {
             "config": {"basic": {"memory_mb": 6144}, "advanced": {"extra_args": ["-XX:+AlwaysPreTouch", "-debug"]}}});
         v.as_object_mut().unwrap().insert(EXTRA_KEY.into(), extra);
         serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn steam_branches_are_listed_and_valid_plans() {
+        use ugsm_core::adapter::versions::VersionCatalog;
+        struct Never;
+        impl ugsm_core::net::Fetcher for Never {
+            fn get_bytes<'a>(&'a self, _: &'a str) -> ugsm_core::net::BoxFuture<'a, Result<Vec<u8>, ugsm_core::net::NetError>> {
+                unreachable!()
+            }
+            fn download<'a>(
+                &'a self,
+                _: &'a str,
+                _: &'a std::path::Path,
+                _: ugsm_core::net::Progress<'a>,
+            ) -> ugsm_core::net::BoxFuture<'a, Result<u64, ugsm_core::net::NetError>> {
+                unreachable!()
+            }
+        }
+        let a = ProjectZomboid::new();
+        let list = futures_block(a.list(None, &Never));
+        let ids: Vec<&str> = list.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, ["public", "unstable", "legacy41"]);
+        for v in &list {
+            a.plan(&InstallRequest {
+                version: Some(v.id.clone()),
+                instance_root: "x".into(),
+            })
+            .unwrap();
+        }
+    }
+
+    fn futures_block<T>(f: ugsm_core::net::BoxFuture<'_, ugsm_core::Result<T>>) -> T {
+        // The future is ready immediately; poll it once.
+        let waker = std::task::Waker::noop();
+        let mut cx = std::task::Context::from_waker(waker);
+        let mut f = f;
+        match f.as_mut().poll(&mut cx) {
+            std::task::Poll::Ready(r) => r.unwrap(),
+            std::task::Poll::Pending => panic!("not ready"),
+        }
     }
 
     #[test]

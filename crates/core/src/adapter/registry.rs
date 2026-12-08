@@ -157,7 +157,7 @@ mod tests {
         r.register_dynamic(Arc::new(crate::catalog::declarative::DeclarativeAdapter::new(newer)))
             .unwrap();
         assert_eq!(r.get("terraria").unwrap().descriptor().adapter_version, "9.0.0");
-        assert_eq!(held.descriptor().adapter_version, "1.0.0", "old handles stay valid");
+        assert_eq!(held.descriptor().adapter_version, "1.0.1", "old handles stay valid");
         assert_eq!(r.len(), 2);
 
         r.unregister_dynamic("terraria");

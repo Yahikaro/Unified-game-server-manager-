@@ -8,6 +8,10 @@
     "dialog:allow-open",
     "autostart:allow-enable",
     "autostart:allow-disable",
-    "autostart:allow-is-enabled"
+    "autostart:allow-is-enabled",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://aka.ms/*" }, { "url": "https://*.minecraft.net/*" }, { "url": "https://*.microsoft.com/*" }]
+    }
   ]
 }

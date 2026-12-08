@@ -118,6 +118,56 @@
         "ctrl_c": "The world is saved only on a normal stop. \"Force stop\" loses everything since the last autosave.",
         "live_backup": "A backup of a running server holds the last autosave: a save cannot be triggered from outside."
       }
+    },
+    "project-zomboid": {
+      "title": "Project Zomboid",
+      "config": {
+        "memory_mb": "Memory for the server",
+        "public_name": "Server name",
+        "public_description": "Server description",
+        "public": "Show in public server list",
+        "password": "Server password",
+        "max_players": "Max players",
+        "default_port": "Game port (UDP)",
+        "udp_port": "Second port (UDP)",
+        "pvp": "Players can hurt each other (PvP)",
+        "pause_empty": "Pause the world when nobody is online",
+        "open": "Open server (anyone can join)",
+        "welcome": "Welcome message",
+        "save_every_minutes": "Autosave every (minutes)",
+        "safehouse_allow_loot": "Allow looting in safehouses",
+        "player_safehouse": "Players can claim safehouses",
+        "sleep_allowed": "Players can sleep",
+        "rcon_port": "RCON port",
+        "rcon_password": "RCON password",
+        "steam_vac": "Steam VAC anti-cheat",
+        "upnp": "Open ports on the router automatically (UPnP)",
+        "lua_checksum": "Check client Lua files",
+        "ping_limit": "Max ping (ms)",
+        "deny_overloaded": "Deny joins when the server is overloaded",
+        "max_accounts": "Max accounts per Steam user",
+        "voice": "Voice chat",
+        "backups_on_start": "Game backup on start",
+        "backups_count": "Game backups to keep",
+        "backups_period": "Game backup every (minutes)",
+        "backups_on_version_change": "Game backup on version change",
+        "speed_limit": "Speed limit for anti-cheat",
+        "anticheat_speed": "Speed anti-cheat"
+      },
+      "console": {
+        "save": "Save the world",
+        "players": "Who is online",
+        "servermsg": "Message to everyone",
+        "check_mods": "Check mods"
+      },
+      "limitations": {
+        "workshop_downloaded_on_start": "Workshop mods are downloaded by the server on start, so the first launch with new mods takes longer.",
+        "mods_required_on_clients": "Every enabled mod is also needed on players' computers. Java mods must be installed on each client by hand.",
+        "no_save_freeze": "The game cannot pause saving, so a backup of a running server is checked for consistency; a backup of a stopped server is always consistent.",
+        "no_mod_version_pinning": "Mod versions cannot be pinned: Steam Workshop always serves the latest one.",
+        "map_mods_new_world_only": "A map mod can only be added when creating a new world.",
+        "no_workshop_search_without_key": "Mod search needs a Steam Web API key; for now add mods by id or link."
+      }
     }
   },
   "upcoming": {
@@ -197,7 +247,7 @@
       "log_max_size": "Maximum log size, MB"
     },
     "about": {
-      "version": "Version {v}",
+      "version": "v{v}",
       "config_dir": "Settings and database",
       "quit": "Quit UGSM"
     }
@@ -285,6 +335,9 @@
     "monitor_busy": "The add-on is busy right now. Wait a couple of seconds and try again.",
     "monitor_rpc": "The monitoring add-on returned an error: {message}",
     "network": "Couldn't reach the update server. Check your internet connection.",
+    "catalog": {
+      "xna_missing": "This server needs Microsoft XNA Framework 4.0, which is not installed. Download and install it (free): {message}. Then start the server again."
+    },
     "valheim": {
       "not_installed": "Valheim server is not installed in the server folder ({message}). Reinstall it.",
       "name_empty": "Enter the name shown in the server list.",
@@ -308,7 +361,7 @@
       "invalid": "the catalog or package file is damaged.",
       "checksum": "the downloaded package did not match the checksum in the catalog, so it was not installed.",
       "not_installable": "this game cannot be installed on this computer.",
-      "in_use": "this game still has servers. Delete them first.",
+      "in_use": "This game still has servers. Delete them first.",
       "io": "the package file could not be written."
     },
     "mods_server_running": "Stop the server first: mods can't be changed while it's running or installing."
@@ -959,6 +1012,11 @@
       "directory": "folder"
     },
     "minecraft": {
+      "rcon_no_password": {
+        "title": "RCON is on without a password",
+        "explain": "enable-rcon is on in server.properties but rcon.password is empty. Minecraft will not start RCON then, and with a weak password anyone on the network could control the server.",
+        "action": "Set a long password in the settings or turn RCON off."
+      },
       "unsafe_level_name": {
         "title": "Unsafe world folder name",
         "explain": "level-name in server.properties is \"{value}\". Such a name can point outside the server folder, so UGSM uses the world folder instead.",
@@ -1236,6 +1294,11 @@
           "action": "Reinstall this Workshop item."
         }
       }
+    },
+    "port": {
+      "valheim_game": "Game port",
+      "valheim_query": "Query port",
+      "valheim_extra": "Extra port"
     }
   },
   "monitoring": {
@@ -1315,5 +1378,11 @@
     "remove_text": "The add-on will be stopped and deleted from disk. You can install it again from this screen at any time.",
     "remove_history": "Also delete chart history",
     "remove_confirm": "Remove add-on"
+  },
+  "backup": {
+    "target": {
+      "valheim_world": "World and settings",
+      "valheim_mods": "BepInEx plugins and configs"
+    }
   }
 }
