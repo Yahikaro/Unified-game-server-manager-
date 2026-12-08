@@ -672,9 +672,6 @@ fn backup_targets_and_filters() {
     assert!(t[0].before_changes);
     let t = maintenance::backup_targets(true);
     assert_eq!(t[1].id, "mods");
-    assert!(maintenance::skip_in_world_backup("Midgard_backup_auto-20260101.db"));
-    assert!(maintenance::skip_in_world_backup("Midgard.db.old"));
-    assert!(!maintenance::skip_in_world_backup("_main.7.db2"));
 }
 
 // --------------------------------------------------------------------------
@@ -737,4 +734,115 @@ fn diagnostic_ports() {
     let p = maintenance::ports(&s, false);
     assert_eq!(p.iter().map(|p| p.port).collect::<Vec<_>>(), vec![2456, 2457]);
     assert!(p.iter().all(|p| p.udp));
+}
+
+// --------------------------------------------------------------------------
+// Glue with backups, diagnostics and mods
+// --------------------------------------------------------------------------
+
+#[test]
+fn provides_backups_diagnostics_and_mods() {
+    use crate::adapter::maintenance::{BackupProvider, DiagnosticsProvider, RequiredKind};
+    let v = Valheim::new();
+    let caps = capabilities_of(&v);
+    assert!(caps.contains(Capabilities::DIAGNOSTICS | Capabilities::MODS));
+
+    let plain = inst("a", &[]);
+    assert_eq!(BackupProvider::targets(&v, &plain).len(), 1);
+    let mut modded = inst("a", &[]);
+    modded.extra.insert(GAME_ID.into(), serde_json::json!({"bepinex": true}));
+    assert_eq!(
+        BackupProvider::targets(&v, &modded)
+            .iter()
+            .map(|t| t.id.as_str())
+            .collect::<Vec<_>>(),
+        ["world", "mods"]
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    let ports = DiagnosticsProvider::ports(&v, &plain, dir.path());
+    assert_eq!(ports.iter().map(|p| p.port).collect::<Vec<_>>(), vec![2456, 2457]);
+    assert!(ports.iter().all(|p| p.udp && p.setting.is_none()));
+    let req = DiagnosticsProvider::required_paths(&v, &plain);
+    assert!(req.iter().any(|r| r.kind == RequiredKind::File && !r.creatable));
+    assert!(req.iter().any(|r| r.kind == RequiredKind::Directory && r.creatable));
+    assert!(
+        !DiagnosticsProvider::extra_checks(&v, &plain, dir.path()).is_empty(),
+        "not installed is reported"
+    );
+}
+
+#[test]
+fn mods_list_remove_and_toggle() {
+    use crate::adapter::mods::{ModContext, ModPlatform};
+    use crate::mods::model::{FileOp, ModChange, ModKey, ModSourceId, Side as MSide};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let plugins = root.join("server/BepInEx/plugins");
+    touch(&plugins.join("Azumatt-Mod/Mod.dll"), b"dll");
+    touch(
+        &plugins.join("Azumatt-Mod/manifest.json"),
+        br#"{"name":"Mod","version_number":"1.2.0","description":"Must be installed on all clients","dependencies":["denikson-BepInExPack_Valheim-5.4.2333","A-Lib-1.0.0"]}"#,
+    );
+    touch(&plugins.join("Loose.dll"), b"x");
+    let valheim = Valheim::new();
+    let v: &dyn ModPlatform = valheim.mods().unwrap();
+    let ctx = ModContext {
+        instance_root: root.to_path_buf(),
+        manifest: inst("a", &[]),
+        cache_dir: root.join("cache"),
+    };
+    let list = v.installed(&ctx).unwrap();
+    assert_eq!(list.len(), 2);
+    let m = &list[0];
+    assert_eq!(m.r#ref.project, "Azumatt-Mod");
+    assert_eq!(m.side, MSide::Both);
+    assert_eq!(m.deps.len(), 1, "the loader itself is not a dependency to install");
+    assert!(m.files.iter().any(|f| f.path == "server/BepInEx/plugins/Azumatt-Mod/Mod.dll"));
+    assert_eq!(list[1].r#ref.source.as_str(), ModSourceId::LOCAL);
+    assert_eq!(list[1].side, MSide::Unknown, "nothing known about a loose DLL");
+
+    let key = ModKey {
+        source: m.r#ref.source.clone(),
+        project: m.r#ref.project.clone(),
+    };
+    let off = v
+        .plan(
+            &ctx,
+            &list,
+            &[ModChange::SetEnabled {
+                key: key.clone(),
+                enabled: false,
+            }],
+        )
+        .unwrap();
+    assert_eq!(
+        off.ops,
+        vec![FileOp::Rename {
+            from: "server/BepInEx/plugins/Azumatt-Mod/Mod.dll".into(),
+            to: "server/BepInEx/plugins/Azumatt-Mod/Mod.dll.disabled".into()
+        }]
+    );
+    assert!(!off.result[0].enabled);
+    let rm = v.plan(&ctx, &list, &[ModChange::Remove { key: key.clone() }]).unwrap();
+    assert_eq!(rm.ops.len(), 2);
+    assert_eq!(rm.result.len(), 1);
+
+    // Installing is honestly not offered yet.
+    let install = ModChange::Install {
+        r#ref: crate::mods::model::ModRef {
+            source: v.sources()[0].clone(),
+            project: "A-B".into(),
+            version: None,
+        },
+    };
+    assert_eq!(v.plan(&ctx, &list, &[install]).unwrap_err().code(), "unsupported");
+
+    // A disabled mod is found as disabled.
+    std::fs::rename(
+        plugins.join("Azumatt-Mod/Mod.dll"),
+        plugins.join("Azumatt-Mod/Mod.dll.disabled"),
+    )
+    .unwrap();
+    assert!(!v.installed(&ctx).unwrap()[0].enabled);
 }

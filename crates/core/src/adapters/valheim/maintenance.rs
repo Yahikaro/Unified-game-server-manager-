@@ -7,31 +7,22 @@ use super::layout::{SAVE_DIR, SERVER_DIR};
 use super::settings::Settings;
 use super::thunderstore::{self, Side};
 use super::worlds;
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use crate::adapter::maintenance::{
+    AdapterFinding, BackupProvider, BackupTargetSpec, DiagnosticsProvider, FindingSeverity, PortSpec, RequiredKind, RequiredPath,
+};
+use crate::instance::InstanceManifest;
 use std::path::{Path, PathBuf};
 
 // ---------------------------------------------------------------------------
 // Backups
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BackupTarget {
-    pub id: String,
-    pub title_key: String,
-    /// Relative to the instance root.
-    pub include: Vec<PathBuf>,
-    pub exclude: Vec<PathBuf>,
-    pub default_interval_minutes: Option<u32>,
-    pub before_changes: bool,
-}
-
 /// * `world`: the save folder (worlds and the admin/ban/permit lists). The
-///   game's own rotating `_backup_` files are left out; they are copies of the
-///   same world.
+///   game's own rotating `_backup_` copies are included: the shared backup
+///   filter works on path prefixes and cannot single them out, and they are small.
 /// * `mods`: BepInEx plugins and their configs, when BepInEx is used.
-pub fn backup_targets(uses_bepinex: bool) -> Vec<BackupTarget> {
-    let mut t = vec![BackupTarget {
+pub fn backup_targets(uses_bepinex: bool) -> Vec<BackupTargetSpec> {
+    let mut t = vec![BackupTargetSpec {
         id: "world".into(),
         title_key: "backup.target.valheim_world".into(),
         include: vec![PathBuf::from(SAVE_DIR)],
@@ -41,7 +32,7 @@ pub fn backup_targets(uses_bepinex: bool) -> Vec<BackupTarget> {
         before_changes: true,
     }];
     if uses_bepinex {
-        t.push(BackupTarget {
+        t.push(BackupTargetSpec {
             id: "mods".into(),
             title_key: "backup.target.valheim_mods".into(),
             include: vec![
@@ -56,28 +47,15 @@ pub fn backup_targets(uses_bepinex: bool) -> Vec<BackupTarget> {
     t
 }
 
-/// File-name filter for the world target: skip the game's own rotating backups.
-pub fn skip_in_world_backup(file_name: &str) -> bool {
-    let l = file_name.to_ascii_lowercase();
-    l.contains("_backup_auto-") || (l.contains("_backup_") && l.ends_with(".db")) || l.ends_with(".old")
-}
-
 // ---------------------------------------------------------------------------
 // Diagnostics
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Port {
-    pub port: u16,
-    pub udp: bool,
-    pub purpose_key: String,
-}
-
-pub fn ports(s: &Settings, uses_bepinex: bool) -> Vec<Port> {
+pub fn ports(s: &Settings, uses_bepinex: bool) -> Vec<PortSpec> {
     s.ports(uses_bepinex)
         .into_iter()
         .enumerate()
-        .map(|(i, port)| Port {
+        .map(|(i, port)| PortSpec {
             port,
             udp: true,
             purpose_key: match i {
@@ -86,25 +64,14 @@ pub fn ports(s: &Settings, uses_bepinex: bool) -> Vec<Port> {
                 _ => "diag.port.valheim_extra",
             }
             .into(),
+            // The port is an argument kept in instance.json, not a key in a file.
+            setting: None,
         })
         .collect()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Severity {
-    Info,
-    Warning,
-    Error,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Finding {
-    /// Localized as `diag.<code>.title` / `.body`.
-    pub code: String,
-    pub severity: Severity,
-    pub params: BTreeMap<String, String>,
-}
+pub type Severity = FindingSeverity;
+pub type Finding = AdapterFinding;
 
 fn finding(code: &str, severity: Severity, params: &[(&str, String)]) -> Finding {
     Finding {
@@ -199,4 +166,36 @@ pub fn checks(root: &Path, s: &Settings, windows: bool) -> Vec<Finding> {
         ));
     }
     out
+}
+
+impl BackupProvider for super::Valheim {
+    fn targets(&self, instance: &InstanceManifest) -> Vec<BackupTargetSpec> {
+        backup_targets(super::ValheimData::from_instance(instance).bepinex)
+    }
+}
+
+impl DiagnosticsProvider for super::Valheim {
+    fn ports(&self, instance: &InstanceManifest, root: &Path) -> Vec<PortSpec> {
+        ports(&super::settings_of(instance), super::uses_bepinex(instance, root))
+    }
+
+    fn required_paths(&self, _instance: &InstanceManifest) -> Vec<RequiredPath> {
+        vec![
+            RequiredPath {
+                path: PathBuf::from(SERVER_DIR).join(super::layout::server_exe(cfg!(windows))),
+                kind: RequiredKind::File,
+                // A game binary: fixed by reinstalling, never by creating an empty file.
+                creatable: false,
+            },
+            RequiredPath {
+                path: PathBuf::from(SAVE_DIR),
+                kind: RequiredKind::Directory,
+                creatable: true,
+            },
+        ]
+    }
+
+    fn extra_checks(&self, instance: &InstanceManifest, root: &Path) -> Vec<AdapterFinding> {
+        checks(root, &super::settings_of(instance), cfg!(windows))
+    }
 }
