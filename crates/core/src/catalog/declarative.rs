@@ -191,7 +191,7 @@ fn check_components(requires: &[String]) -> Result<()> {
 }
 
 /// Microsoft XNA Framework 4.0 Redistributable sets `Installed=1` in the 32-bit registry view.
-#[cfg(windows)]
+#[cfg(all(windows, not(test)))]
 fn xna40_installed() -> bool {
     use std::os::windows::process::CommandExt;
     ["/reg:32", "/reg:64"].iter().any(|view| {
@@ -209,7 +209,8 @@ fn xna40_installed() -> bool {
     })
 }
 
-#[cfg(not(windows))]
+// Tests run on machines without XNA; the registry probe itself is trivial.
+#[cfg(any(not(windows), test))]
 fn xna40_installed() -> bool {
     true
 }
