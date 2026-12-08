@@ -62,6 +62,6 @@ describe("plurals", () => {
 
   it("interpolates", () => {
     expect(translate("ru", "library.servers_count.few", { n: 3 })).toBe("3 сервера");
-    expect(translate("en", "settings.about.version", { v: "1.0" })).toBe("Version 1.0");
+    expect(translate("en", "settings.about.version", { v: "1.0" })).toBe("v1.0");
   });
 });
