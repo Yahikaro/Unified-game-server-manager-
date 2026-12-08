@@ -149,7 +149,7 @@
       "log_max_size": "Maximum log size, MB"
     },
     "about": {
-      "version": "Version {v}",
+      "version": "v{v}",
       "config_dir": "Settings and database",
       "quit": "Quit UGSM"
     }
