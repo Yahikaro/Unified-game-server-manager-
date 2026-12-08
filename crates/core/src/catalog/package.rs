@@ -72,6 +72,10 @@ pub struct Platform {
     pub args: Vec<String>,
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// Windows components the server needs and that UGSM does not install
+    /// (`xna40`). Checked before start, with a clear message if missing.
+    #[serde(default)]
+    pub requires: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

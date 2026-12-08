@@ -591,6 +591,12 @@ impl ConfigSchema for MinecraftJava {
                 reason: format!("{id}: {reason}"),
             })?;
             let raw = to_raw(v);
+            if id == "level_name" && !maintenance::is_safe_level_name(&raw) {
+                return Err(crate::Error::InvalidInput {
+                    field: "config",
+                    reason: "level_name: must be a plain folder name (no slashes, colons or ..)".into(),
+                });
+            }
             // A key absent from the file already means "server default": do not add it.
             let unchanged = match current.get(key) {
                 Some(existing) => *existing == raw,

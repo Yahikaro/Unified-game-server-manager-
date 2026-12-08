@@ -64,10 +64,10 @@
       ],
       "support": {
         "kind": "package",
-        "version": "1.0.0",
-        "url": "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.0.json",
-        "sha256": "749db580ec51339141dba10138dbe91a1400fbc6f12923e684ccf9a78065151e",
-        "size": 5967,
+        "version": "1.0.1",
+        "url": "https://raw.githubusercontent.com/Yahikaro/Unified-game-server-manager-/main/catalog/packages/terraria/1.0.1.json",
+        "sha256": "38b23f92cc06db91c7c1699b983087c3beb54931257804c738fc381492ff249b",
+        "size": 5996,
         "min_app_version": "0.1.0",
         "platforms": [
           "windows"

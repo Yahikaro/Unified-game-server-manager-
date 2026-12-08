@@ -335,6 +335,9 @@
     "monitor_busy": "The add-on is busy right now. Wait a couple of seconds and try again.",
     "monitor_rpc": "The monitoring add-on returned an error: {message}",
     "network": "Couldn't reach the update server. Check your internet connection.",
+    "catalog": {
+      "xna_missing": "This server needs Microsoft XNA Framework 4.0, which is not installed. Download and install it (free): {message}. Then start the server again."
+    },
     "valheim": {
       "not_installed": "Valheim server is not installed in the server folder ({message}). Reinstall it.",
       "name_empty": "Enter the name shown in the server list.",
@@ -997,6 +1000,11 @@
       "directory": "folder"
     },
     "minecraft": {
+      "rcon_no_password": {
+        "title": "RCON is on without a password",
+        "explain": "enable-rcon is on in server.properties but rcon.password is empty. Minecraft will not start RCON then, and with a weak password anyone on the network could control the server.",
+        "action": "Set a long password in the settings or turn RCON off."
+      },
       "unsafe_level_name": {
         "title": "Unsafe world folder name",
         "explain": "level-name in server.properties is \"{value}\". Such a name can point outside the server folder, so UGSM uses the world folder instead.",

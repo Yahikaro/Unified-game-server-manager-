@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "terraria",
+  "version": "1.0.1",
+  "game_version": "1.4.6.1",
+  "accent": "#5fae4e",
+  "requirements": {
+    "min_ram_mb": 512,
+    "recommended_ram_mb": 1024,
+    "ram_per_player_mb": 50,
+    "min_disk_mb": 300
+  },
+  "limitations": ["vanilla_only", "first_start"],
+  "strings": {
+    "en": {
+      "title": "Terraria",
+      "limitations.vanilla_only": "Vanilla server from terraria.org. Mods need tModLoader, which is a separate server.",
+      "limitations.first_start": "The world is generated on the first start. This takes a minute or two, and the server reports \"Running\" when it is done.",
+      "fields.world_name": "World name",
+      "fields.world_name_hint": "Used when the world is created on the first start.",
+      "fields.world_size": "World size",
+      "fields.world_size_hint": "Only applies to a new world.",
+      "fields.world_size_options.1": "Small",
+      "fields.world_size_options.2": "Medium",
+      "fields.world_size_options.3": "Large",
+      "fields.difficulty": "Difficulty",
+      "fields.difficulty_hint": "Only applies to a new world.",
+      "fields.difficulty_options.0": "Classic",
+      "fields.difficulty_options.1": "Expert",
+      "fields.difficulty_options.2": "Master",
+      "fields.difficulty_options.3": "Journey",
+      "fields.max_players": "Max players",
+      "fields.port": "Port",
+      "fields.port_hint": "TCP. Players connect to this port.",
+      "fields.password": "Password",
+      "fields.password_hint": "Leave empty for a server without a password.",
+      "fields.motd": "Message of the day",
+      "commands.0": "Save the world",
+      "commands.1": "Who is online",
+      "commands.2": "Current time"
+    },
+    "ru": {
+      "title": "Terraria",
+      "limitations.vanilla_only": "Ванильный сервер с terraria.org. Для модов нужен tModLoader, это отдельный сервер.",
+      "limitations.first_start": "Мир создаётся при первом запуске. Это займёт минуту-две, по готовности статус сменится на «Работает».",
+      "fields.world_name": "Название мира",
+      "fields.world_name_hint": "Используется, когда мир создаётся при первом запуске.",
+      "fields.world_size": "Размер мира",
+      "fields.world_size_hint": "Влияет только на новый мир.",
+      "fields.world_size_options.1": "Маленький",
+      "fields.world_size_options.2": "Средний",
+      "fields.world_size_options.3": "Большой",
+      "fields.difficulty": "Сложность",
+      "fields.difficulty_hint": "Влияет только на новый мир.",
+      "fields.difficulty_options.0": "Классика",
+      "fields.difficulty_options.1": "Эксперт",
+      "fields.difficulty_options.2": "Мастер",
+      "fields.difficulty_options.3": "Путешествие",
+      "fields.max_players": "Максимум игроков",
+      "fields.port": "Порт",
+      "fields.port_hint": "TCP. К этому порту подключаются игроки.",
+      "fields.password": "Пароль",
+      "fields.password_hint": "Оставь пустым, если пароль не нужен.",
+      "fields.motd": "Сообщение дня",
+      "commands.0": "Сохранить мир",
+      "commands.1": "Кто онлайн",
+      "commands.2": "Время в игре"
+    }
+  },
+  "platforms": {
+    "windows": {
+      "install": [
+        {
+          "step": "download",
+          "url": "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1461.zip",
+          "sha256": "0fb586dfbf2bcee448612c90768648d89532eed6ab345aadbbb0829f9d447476",
+          "size": 57392309,
+          "file": "terraria-server-1461.zip"
+        },
+        { "step": "extract", "archive": "terraria-server-1461.zip", "subdir": "1461/Windows" }
+      ],
+      "executable": "TerrariaServer.exe",
+      "requires": ["xna40"],
+      "args": ["-config", "ugsm-serverconfig.txt", "-world", "{instance}/worlds/world.wld"]
+    }
+  },
+  "stop": { "kind": "stdin_command", "command": "exit", "timeout_secs": 120 },
+  "readiness": { "kind": "output_contains", "text": "Server started" },
+  "config": {
+    "files": [
+      {
+        "path": "ugsm-serverconfig.txt",
+        "format": "key_value",
+        "template": "# Terraria server settings, managed by UGSM.\n# The world file is passed on the command line (worlds/world.wld).\nworldname=World\nautocreate=2\ndifficulty=0\nmaxplayers=8\nport=7777\npassword=\nmotd=\nsecure=1\nupnp=0\nlanguage=en-US\n"
+      }
+    ],
+    "fields": [
+      { "id": "world_name", "kind": { "type": "text", "max_len": 32, "secret": false }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "worldname", "default": "World" },
+      { "id": "world_size", "kind": { "type": "choice", "options": ["1", "2", "3"] }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "autocreate", "default": "2" },
+      { "id": "difficulty", "kind": { "type": "choice", "options": ["0", "1", "2", "3"] }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "difficulty", "default": "0" },
+      { "id": "max_players", "kind": { "type": "integer", "min": 1, "max": 255, "unit": null }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "maxplayers", "default": 8 },
+      { "id": "port", "kind": { "type": "port" }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "port", "default": 7777 },
+      { "id": "password", "kind": { "type": "text", "max_len": 64, "secret": true }, "level": "basic", "file": "ugsm-serverconfig.txt", "key": "password", "default": "" },
+      { "id": "motd", "kind": { "type": "text", "max_len": 120, "secret": false }, "level": "advanced", "file": "ugsm-serverconfig.txt", "key": "motd", "default": "" }
+    ]
+  },
+  "console": { "stdin": true, "commands": ["save", "playing", "time"] }
+}
