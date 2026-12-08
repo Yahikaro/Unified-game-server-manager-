@@ -9,7 +9,7 @@ const MAX_CONSOLE = 2000;
 class ServersStore {
   list = $state<ServerView[]>([]);
   console = $state<Record<string, { stream: string; line: string }[]>>({});
-  install = $state<Record<string, { progress: InstallProgress | null; error: { code: string | null; message: string | null } | null }>>({});
+  install = $state<Record<string, { progress: InstallProgress | null; error: { code: string | null; message: string | null } | null; ok: boolean }>>({});
   stopTimeout = $state<Record<string, boolean>>({});
   private started = false;
 
@@ -58,9 +58,10 @@ class ServersStore {
   }
 
   private onInstall(e: InstallEvent) {
-    const entry = (this.install[e.server_id] ??= { progress: null, error: null });
+    const entry = (this.install[e.server_id] ??= { progress: null, error: null, ok: false });
     if (e.progress) entry.progress = e.progress;
     if (e.finished) {
+      entry.ok = e.finished.ok;
       entry.error = e.finished.ok ? null : { code: e.finished.code, message: e.finished.message };
       this.refresh();
     }

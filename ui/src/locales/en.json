@@ -392,7 +392,8 @@
     "empty_body": "Create the first one: pick a version and the basics, and UGSM downloads and installs everything.",
     "empty_no_install": "Automatic install isn't supported for this game yet.",
     "installing": "Installing",
-    "problem": "Server problem"
+    "problem": "Server problem",
+    "incomplete": "Not fully installed"
   },
   "server": {
     "start": "Start",
@@ -422,7 +423,18 @@
     "discard": "Discard changes",
     "unsaved": "Changed fields: {n}",
     "saved": "Saved",
-    "console_readonly": "This server takes no console commands: only its output is shown here. The game's limitations are listed in the library."
+    "console_readonly": "This server takes no console commands: only its output is shown here. The game's limitations are listed in the library.",
+    "delete": {
+      "title": "Delete server \"{name}\"?",
+      "with_files": "Also delete the server files from disk",
+      "confirm_list": "Remove from list",
+      "confirm_files": "Delete with files",
+      "list_hint": "The server disappears from UGSM, its folder stays on disk.",
+      "files_hint": "The server folder, worlds and backups inside it are deleted for good.",
+      "button": "Delete"
+    },
+    "resume": "Continue",
+    "incomplete_note": "Installation was interrupted. Continue it or delete the server."
   },
   "wizard": {
     "steps": "Server creation steps",
