@@ -1,6 +1,7 @@
 <script lang="ts">
+  import DeleteServerDialog from "../components/DeleteServerDialog.svelte";
   import StatusDot from "../components/StatusDot.svelte";
-  import { api } from "../lib/api";
+  import { api, isCommandError } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import { servers } from "../lib/servers.svelte";
   import type { GameEntry } from "../lib/types";
@@ -9,6 +10,19 @@
     $props();
 
   const list = $derived(servers.list.filter((s) => s.game_id === game.id));
+  let deleting = $state<{ id: string; name: string } | null>(null);
+  let resumeError = $state<string | null>(null);
+
+  async function resume(id: string) {
+    resumeError = null;
+    try {
+      await api.resumeInstall(id);
+      await servers.refresh();
+    } catch (e) {
+      resumeError = isCommandError(e) ? t(`errors.${e.code}`, { message: e.message }) : t("errors.generic", { message: String(e) });
+    }
+  }
+
   const canInstall = $derived(game.capabilities.includes("INSTALL"));
 </script>
 
@@ -36,24 +50,39 @@
             </span>
             {#if s.installing}
               <span class="installing">{t("servers.installing")}</span>
+            {:else if s.incomplete}
+              <span class="problem">{t("servers.incomplete")}</span>
             {:else if s.problem}
               <span class="problem">{t("servers.problem")}</span>
             {:else}
               <StatusDot status={s.status} />
             {/if}
           </button>
-          {#if !s.installing && !s.problem}
+          {#if s.incomplete && !s.installing}
+            <button class="btn" onclick={() => resume(s.id)}>{t("server.resume")}</button>
+            <button class="btn danger" onclick={() => (deleting = { id: s.id, name: s.name })}>{t("server.delete.button")}</button>
+          {:else if !s.installing && !s.problem}
             {#if s.status === "stopped" || s.status === "crashed"}
               <button class="btn" onclick={() => api.startServer(s.id)}>{t("server.start")}</button>
             {:else if s.status === "running"}
               <button class="btn" onclick={() => api.stopServer(s.id)}>{t("server.stop")}</button>
             {/if}
+            {#if s.status !== "running" && s.status !== "starting" && s.status !== "stopping"}
+              <button class="btn danger" onclick={() => (deleting = { id: s.id, name: s.name })}>{t("server.delete.button")}</button>
+            {/if}
+          {:else if s.problem && !s.installing}
+            <button class="btn danger" onclick={() => (deleting = { id: s.id, name: s.name })}>{t("server.delete.button")}</button>
           {/if}
         </li>
       {/each}
     </ul>
   {/if}
+  {#if resumeError}<p class="notice fail" role="alert">{resumeError}</p>{/if}
 </section>
+
+{#if deleting}
+  <DeleteServerDialog serverId={deleting.id} name={deleting.name} ondone={() => (deleting = null)} oncancel={() => (deleting = null)} />
+{/if}
 
 <style>
   .screen {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import AdvicePanel from "../components/AdvicePanel.svelte";
   import ConfigForm from "../components/ConfigForm.svelte";
+  import DeleteServerDialog from "../components/DeleteServerDialog.svelte";
   import StatusDot from "../components/StatusDot.svelte";
   import { api, isCommandError } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
@@ -25,6 +26,7 @@
   let busy = $state(false);
   let confirmKill = $state(false);
   let restartPending = $state(false);
+  let deleting = $state(false);
 
   function describe(e: unknown): string {
     return isCommandError(e) ? t(`errors.${e.code}`, { message: e.message }) : t("errors.generic", { message: String(e) });
@@ -43,6 +45,7 @@
     }
   }
 
+  const resume = () => act(async () => { await api.resumeInstall(serverId); await servers.refresh(); });
   const start = () => act(() => api.startServer(serverId));
   const stop = () => act(() => api.stopServer(serverId));
   function restart() {
@@ -188,9 +191,16 @@
         <StatusDot {status} />
       </div>
       <div class="actions">
-        {#if status === "stopped" || status === "crashed"}
+        {#if server.incomplete && !server.installing}
+          <button class="btn primary" disabled={busy} onclick={resume}>{t("server.resume")}</button>
+          <button class="btn danger" disabled={busy} onclick={() => (deleting = true)}>{t("server.delete.button")}</button>
+        {:else if status === "stopped" || status === "crashed"}
           <button class="btn primary" disabled={busy || server.installing || server.problem !== null} onclick={start}>{t("server.start")}</button>
-        {:else}
+          <button class="btn danger" disabled={busy || server.installing} onclick={() => (deleting = true)}>{t("server.delete.button")}</button>
+          {#if deleting}
+    <DeleteServerDialog serverId={serverId} name={server.name} ondone={onback} oncancel={() => (deleting = false)} />
+  {/if}
+{:else}
           <button class="btn" disabled={busy || status !== "running"} onclick={restart}>{t("server.restart")}</button>
           <button class="btn" disabled={busy || status === "stopping"} onclick={stop}>{t("server.stop")}</button>
           <button class="btn danger" disabled={busy} onclick={kill}>{t("server.kill")}</button>
@@ -212,6 +222,7 @@
       </div>
     {/if}
     {#if status === "crashed"}<p class="notice fail">{t("server.crashed")}</p>{/if}
+    {#if server.incomplete && !server.installing}<p class="notice warn">{t("server.incomplete_note")}</p>{/if}
     {#if server.problem}<p class="notice fail selectable">{t("servers.problem")}: {server.problem}</p>{/if}
     {#if needsRestart}<p class="notice warn">{t("server.restart_to_apply")}</p>{/if}
     {#if error}<p class="notice fail" role="alert">{error}</p>{/if}
@@ -285,6 +296,9 @@
       </div>
     {/if}
   </section>
+  {#if deleting}
+    <DeleteServerDialog serverId={serverId} name={server.name} ondone={onback} oncancel={() => (deleting = false)} />
+  {/if}
 {:else}
   <section class="screen">
     <button class="back" onclick={onback}>{t("common.back")}</button>

@@ -27,7 +27,8 @@
 
   const versions = $derived((catalog?.versions ?? []).filter((v) => showUnstable || v.stable));
   const install = $derived(serverId ? servers.install[serverId] : undefined);
-  const installDone = $derived(serverId !== null && !servers.byId(serverId)?.installing && install?.error == null && install !== undefined);
+  // Success only once the backend reports `install-event.finished.ok`, never from the server merely appearing in the list.
+  const installDone = $derived(install?.ok === true);
   const notEnoughSpace = $derived(
     preview?.free_disk_bytes != null && preview.disk_bytes != null && preview.free_disk_bytes < preview.disk_bytes,
   );
