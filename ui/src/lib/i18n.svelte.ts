@@ -9,6 +9,8 @@ type Dict = { [k: string]: string | Dict };
 export const dictionaries: Record<Language, Dict> = { ru, en };
 
 let current = $state<Language>("ru");
+// Bumped when game packages add their text, so visible strings re-render.
+let revision = $state(0);
 
 export const i18n = {
   get lang() {
@@ -48,12 +50,53 @@ export function pluralCategory(lang: Language, n: number): "zero" | "one" | "few
   return "many";
 }
 
+/**
+ * Merge flat keys (`games.terraria.fields.port`) from a game package into a
+ * dictionary. Keys that would overwrite a built-in string, or turn a string
+ * into a group, are ignored: package text can only add, never replace
+ * built-in text. Keys added earlier by a package (in `owned`) may be updated.
+ */
+export function mergeStrings(dict: Dict, flat: Record<string, string>, owned: Set<string> = new Set()): void {
+  for (const [key, value] of Object.entries(flat)) {
+    if (!key.startsWith("games.") || typeof value !== "string") continue;
+    const parts = key.split(".");
+    let node: Dict = dict;
+    let ok = true;
+    for (const part of parts.slice(0, -1)) {
+      const next = node[part];
+      if (next === undefined) node[part] = {};
+      else if (typeof next === "string") {
+        ok = false;
+        break;
+      }
+      node = node[part] as Dict;
+    }
+    const leaf = parts[parts.length - 1];
+    if (ok && (node[leaf] === undefined || (owned.has(key) && typeof node[leaf] === "string"))) {
+      node[leaf] = value;
+      owned.add(key);
+    }
+  }
+}
+
+/** Add UI text of installed game packages (lang → flat keys). */
+const packageKeys: Record<Language, Set<string>> = { ru: new Set(), en: new Set() };
+
+export function addGameStrings(strings: Record<string, Record<string, string>>): void {
+  for (const lang of ["ru", "en"] as const) {
+    if (strings[lang]) mergeStrings(dictionaries[lang], strings[lang], packageKeys[lang]);
+  }
+  revision++;
+}
+
 export function t(key: string, params?: Record<string, string | number>): string {
+  void revision;
   return translate(current, key, params);
 }
 
 /** Optional text: the translation, or null when the key does not exist. */
 export function tOpt(key: string): string | null {
+  void revision;
   const v = lookup(dictionaries[current], key) ?? lookup(dictionaries.en, key);
   return typeof v === "string" ? v : null;
 }

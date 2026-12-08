@@ -26,7 +26,7 @@
   },
   "library": {
     "title": "Servers",
-    "subtitle": "Pick a game to open its servers",
+    "subtitle": "Every game UGSM knows. Ready ones open right away, the rest install with one click from the project’s GitHub.",
     "servers_count": {
       "zero": "No servers",
       "one": "{n} server",
@@ -35,7 +35,41 @@
     },
     "empty_title": "Games will show up here",
     "empty_body": "This build has no supported games yet. Minecraft Java Edition comes first, then Valheim and Project Zomboid.",
-    "capabilities": "What the integration can do"
+    "capabilities": "What the integration can do",
+    "catalog": {
+      "bundled_only": "The catalog is built into this version of the app. Update checks on GitHub turn on once the catalog is signed.",
+      "not_checked": "The catalog has not been checked yet.",
+      "checked_bundled": "Checked {when}. Nothing newer than the built-in catalog.",
+      "checked_downloaded": "Catalog updated from GitHub, checked {when}.",
+      "failed": "Could not check for updates: {reason} The saved catalog is in use.",
+      "refresh": "Check for updates",
+      "refreshing": "Checking…",
+      "refresh_off": "This build has no catalog signing key"
+    },
+    "search": "Find a game",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "ready": "Ready",
+      "available": "Can install",
+      "soon": "Coming"
+    },
+    "nothing_found": "Nothing found. Try another name or the All filter.",
+    "package_line": "Package {version}, {size}",
+    "install": "Install",
+    "installing": "Installing…",
+    "update": "Update to {version}",
+    "from_github": "Downloads the server description from the project’s GitHub and checks it against SHA-256. The server itself downloads when you create one.",
+    "package_installed": "Package {version} is installed.",
+    "remove": "Remove game support",
+    "remove_confirm": "The game leaves the ready list; you can install the package again. Delete this game’s servers first.",
+    "soon_title": "Coming",
+    "soon_body": "UGSM does not support these games yet: their module is not written. There is no install button, so nothing pretends to work.",
+    "state": {
+      "planned": "Coming",
+      "unsupported_platform": "Not for this OS",
+      "needs_app_update": "Needs a newer UGSM"
+    }
   },
   "capability": {
     "LIFECYCLE": "Start and stop",
@@ -178,6 +212,25 @@
     "db_too_new": "The database was created by a newer UGSM. Update the app.",
     "unknown_game": "Unknown game",
     "no_user_dir": "Couldn't find the user's system folder",
+    "mods_unsafe_path": "A mod tried to write outside the server folder. Nothing was changed.",
+    "mods_hash_mismatch": "A downloaded file didn't match its checksum. Try again later.",
+    "mods_source_missing": "The mod's source is unavailable, or the mod was removed from it.",
+    "mods_backup_failed": "Couldn't copy the files before the change, so nothing was changed. Check free disk space.",
+    "mods_apply_failed": "Couldn't apply the changes: {message}",
+    "mods_rollback_failed": "Couldn't put the files back. Restore them from the backup copy.",
+    "mods_undo_refused": "This change can't be undone anymore: its backup copy is gone, or the files have changed since.",
+    "mods_plan_blocked": "The plan has errors, so it wasn't applied.",
+    "collection_too_new": "The collection was made by a newer UGSM. Update the app to open it.",
+    "collection_invalid": "This file isn't a UGSM collection, or it's damaged.",
+    "collection_duplicate": "This collection is already in the list.",
+    "collection_bad_load_order": "The collection's load order lists mods that aren't in it.",
+    "unsupported": "The game module can't do this.",
+    "mods_nothing_to_do": "Nothing to change: the files already match.",
+    "mods_backup_gone": "The backup of this change is gone (only the last two are kept), so it can't be undone from here.",
+    "mods_not_installed": "This mod is no longer on the server. Refresh the list.",
+    "mods_already_installed": "This mod is already installed.",
+    "mods_server_not_found": "Server not found. It may have been removed.",
+    "collection_not_found": "This collection no longer exists.",
     "json": "The file is damaged or in an unexpected format: {message}",
     "unknown_folder": "Unknown folder",
     "agreement_required": "Accept the agreement to continue",
@@ -199,6 +252,39 @@
       "io": "Couldn't write server files: {message}",
       "cancelled": "Install cancelled"
     },
+    "mods_no_loader": "Mods don't run on a vanilla server. You need a Fabric server (mods) or a Paper server (plugins).",
+    "mods_rate_limited": "Modrinth asks to slow down: too many requests. Try again in a minute.",
+    "backup_no_space": "Not enough disk space for the backup. Free some up or pick another backups folder in Settings.",
+    "backup_verify_failed": "The new archive failed verification, so it wasn't kept. Your existing copies are fine.",
+    "backup_slot_empty": "There's no copy in this slot yet.",
+    "backup_source_missing": "Nothing to copy: the server files weren't found.",
+    "backup_save_timeout": "The server didn't confirm saving the world within 2 minutes. No backup was made, saving is back on.",
+    "backup_in_progress": "A backup of this target is already running. Wait for it to finish.",
+    "restore_server_running": "Stop the server first.",
+    "restore_failed_rolled_back": "The restore failed. Everything was put back as it was.",
+    "restore_no_undo": "Nothing to undo: the set-aside files are gone.",
+    "fix_not_found": "This problem isn't found anymore. Run the checks again.",
+    "fix_failed_rolled_back": "The fix failed. Changes were rolled back.",
+    "fix_stale": "The file changed after the check. Run the checks again.",
+    "fix_undo_missing": "There are no saved copies for this fix, so it can't be undone.",
+    "server_not_found": "Server not found. It may have been deleted.",
+    "restore_rollback_failed": "Couldn't put the previous files back after a failed restore. They are kept in .ugsm/restore-undo inside the server folder, nothing was deleted. {message}",
+    "project-zomboid": {
+      "parse": "Couldn't parse a Project Zomboid file: {message}",
+      "invalid_value": "Invalid value: {message}",
+      "rcon": "RCON error: {message}",
+      "not_found": "Not found: {message}",
+      "workshop": "Couldn't reach the Steam Workshop: {message}"
+    },
+    "monitor_not_installed": "The monitoring add-on isn't installed.",
+    "monitor_incompatible": "The monitoring add-on is too old for this app version. Update the add-on.",
+    "monitor_start_failed": "Couldn't start the monitoring add-on: {message}",
+    "monitor_no_release": "There's no released build of the monitoring add-on yet. Check back later: it will appear in the project's GitHub releases.",
+    "monitor_checksum": "The downloaded file is damaged: its checksum didn't match. Nothing was installed; try again.",
+    "monitor_signature": "The downloaded add-on failed its signature check. Nothing was installed: we don't run such files.",
+    "monitor_busy": "The add-on is busy right now. Wait a couple of seconds and try again.",
+    "monitor_rpc": "The monitoring add-on returned an error: {message}",
+    "network": "Couldn't reach the update server. Check your internet connection.",
     "valheim": {
       "not_installed": "Valheim server is not installed in the server folder ({message}). Reinstall it.",
       "name_empty": "Enter the name shown in the server list.",
@@ -213,14 +299,28 @@
       "port_range": "The port must be 1–65533: Valheim also uses the next one.",
       "save_after_backup": "The save interval must be shorter than the game's backup intervals.",
       "backup_order": "The game's first backup must come before the others (short interval below long)."
-    }
+    },
+    "catalog": {
+      "network": "GitHub could not be reached.",
+      "signing_off": "catalog updates are off in this build.",
+      "signature": "the catalog signature did not match, so the file was rejected.",
+      "rollback": "GitHub has an older catalog than yours, so it was rejected.",
+      "invalid": "the catalog or package file is damaged.",
+      "checksum": "the downloaded package did not match the checksum in the catalog, so it was not installed.",
+      "not_installable": "this game cannot be installed on this computer.",
+      "in_use": "this game still has servers. Delete them first.",
+      "io": "the package file could not be written."
+    },
+    "mods_server_running": "Stop the server first: mods can't be changed while it's running or installing."
   },
   "common": {
     "close": "Close",
     "dev_build": "Development build",
     "back": "Back",
     "next": "Next",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "dismiss": "Dismiss"
   },
   "units": {
     "bytes": {
@@ -230,6 +330,7 @@
       "gb": "GB"
     },
     "mb": "MB",
+    "per_second": "/s",
     "min": "min"
   },
   "servers": {
@@ -307,6 +408,272 @@
       "run": "Running the installer",
       "write": "Writing settings",
       "extract": "Downloading and unpacking"
+    }
+  },
+  "mods": {
+    "title": "Mods",
+    "subtitle": "Mods and plugins per server. You see what will change before it happens, and every change can be undone.",
+    "server_label": "Server",
+    "loading": "Loading…",
+    "sources": "Sources: {list}",
+    "empty_title": "No servers yet",
+    "empty_body": "Mods are set up for each server separately. Create a server, and its mods will show up here.",
+    "unsupported_title": "UGSM doesn't manage mods for this game yet",
+    "unsupported_body": "The game module has no mod support. Mods you put into the server folder by hand will still work, UGSM just won't track them.",
+    "retry": "Try again",
+    "tabs": {
+      "aria": "Mod sections",
+      "installed": "Installed",
+      "load_order": "Load order",
+      "collections": "Collections",
+      "history": "History",
+      "browse": "Find"
+    },
+    "side": {
+      "server": "Server",
+      "client": "Client",
+      "both": "Server and client",
+      "unknown": "Unknown"
+    },
+    "side_hint": {
+      "server": "Runs on the server only. Players don't need it.",
+      "client": "For players only. Does nothing on a dedicated server.",
+      "both": "Goes on the server, and every player needs the same version.",
+      "unknown": "The source doesn't say whether players need this mod."
+    },
+    "side_legend": "What the sides mean",
+    "delivery": {
+      "automatic": "The game sends it to players",
+      "manual": "Players install it themselves",
+      "not_needed": "Players don't need it",
+      "unknown": "Unclear how players get it"
+    },
+    "origin": {
+      "ugsm": "Via UGSM",
+      "ugsm_hint": "Installed through UGSM: its files and checksums are known.",
+      "found_on_disk": "Found in folder",
+      "found_on_disk_hint": "Put there by hand or by the game. UGSM doesn't know where it came from."
+    },
+    "source": {
+      "modrinth": "Modrinth",
+      "steam-workshop": "Steam Workshop",
+      "hangar": "Hangar",
+      "thunderstore": "Thunderstore",
+      "curseforge": "CurseForge",
+      "local": "Local files"
+    },
+    "game": {
+      "minecraft-java": "Minecraft: Java Edition",
+      "project-zomboid": "Project Zomboid"
+    },
+    "installed": {
+      "count": {
+        "zero": "No mods",
+        "one": "{n} mod",
+        "few": "{n} mods",
+        "many": "{n} mods"
+      },
+      "enabled": "Enabled",
+      "remove_aria": "Remove {name}",
+      "toggle_aria": "{name}",
+      "no_version": "version unknown",
+      "empty": "No mods on this server yet. Apply a collection to add a whole set at once.",
+      "check_updates": "Check for updates",
+      "checking": "Checking…",
+      "updates_title": "Updates",
+      "no_updates": "Everything is up to date.",
+      "update": "Update",
+      "update_all": "Update all",
+      "issues_title": "Worth a look",
+      "list_title": "Mods on the server"
+    },
+    "load_order": {
+      "hint": "Mods load from top to bottom. Use the arrows, or select a mod and press Alt+↑ or Alt+↓.",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "after": "Loads after: {list}",
+      "moved": "{name}: position {pos} of {total}",
+      "save": "Save order",
+      "reset": "Reset",
+      "unsaved": "The order has changed but isn't saved yet.",
+      "disabled": "off",
+      "empty": "Nothing to order: the server has no mods."
+    },
+    "collections": {
+      "lede": "A collection is a saved set of mods with exact versions. Apply it to a server to get the same mods there.",
+      "create": "New from {server}",
+      "import": "Import…",
+      "empty": "No collections yet. Save the mods of a server to make the first one.",
+      "mods": {
+        "zero": "Empty",
+        "one": "{n} mod",
+        "few": "{n} mods",
+        "many": "{n} mods"
+      },
+      "updated": "Changed {date}",
+      "apply": "Apply to {server}",
+      "clone": "Copy",
+      "rename": "Rename",
+      "export": "Export",
+      "delete": "Delete",
+      "show": "Show mods",
+      "hide": "Hide mods",
+      "actions_aria": "Actions for {name}",
+      "name_label": "Name",
+      "new_title": "New collection",
+      "new_body": "Saves the mods that are on {server} right now, with their versions.",
+      "clone_title": "Copy collection",
+      "clone_name": "{name} (copy)",
+      "rename_title": "Rename collection",
+      "save": "Save",
+      "delete_title": "Delete “{name}”?",
+      "delete_body": "Only the collection is deleted. Mods on servers stay as they are.",
+      "exported": "Saved to {path}",
+      "imported": "Collection “{name}” added",
+      "created": "Collection “{name}” created",
+      "deleted": "Collection deleted",
+      "renamed": "Renamed",
+      "kept_manual_title": "Left as is",
+      "kept_manual_body": "These mods were put on the server by hand, so the collection doesn't touch them:",
+      "target_title": "Collection and server",
+      "apply_title": "Apply “{name}” to {server}",
+      "constraints": "Made for {target}",
+      "unsupported_server": "To save or apply collections, pick a server with mod support.",
+      "optional": "optional",
+      "other_game": "For another game"
+    },
+    "history": {
+      "lede": "Every mod change on this server. A change can be undone while its backup copy exists.",
+      "empty": "No changes yet.",
+      "outcome": {
+        "applied": "Applied",
+        "rolled_back": "Rolled back",
+        "failed": "Failed"
+      },
+      "undo": "Undo",
+      "undo_title": "Undo this change?",
+      "undo_body": "Files touched by this change are restored from the copy made right before it. Changes made later stay.",
+      "undone": "Change undone",
+      "backup": "Backup: {path}",
+      "reason": "Reason: {error}",
+      "action": {
+        "install": "Installed {name} {to}",
+        "update": "Updated {name}: {from} → {to}",
+        "remove": "Removed {name}",
+        "enable": "Turned on {name}",
+        "disable": "Turned off {name}",
+        "load_order": "Changed the load order",
+        "apply_collection": "Applied collection “{name}”"
+      }
+    },
+    "review": {
+      "title_enable": "Turn on {name}",
+      "title_disable": "Turn off {name}",
+      "title_remove": "Remove {name}",
+      "title_update": "Update {name}",
+      "title_update_all": "Update all mods",
+      "title_load_order": "Save load order",
+      "preparing": "Working out what will change…",
+      "files": "What happens to files",
+      "no_ops": "No files will change.",
+      "op": {
+        "put": "Add",
+        "remove": "Delete",
+        "rename": "Rename",
+        "write_text": "Rewrite"
+      },
+      "issues": "After the change",
+      "no_issues": "No problems found.",
+      "safety": "Before changing anything, UGSM copies the files it will touch. If something fails, everything is put back as it was.",
+      "blocked": "Can't apply yet: deal with the errors above first.",
+      "apply": "Apply",
+      "applying": "Applying…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "outcome": {
+        "applied": "Done, the changes are applied.",
+        "ops": "File operations: {n}",
+        "rolled_back": "The change didn't go through, so everything was put back as it was.",
+        "rollback_failed": "The change failed, and putting the files back failed too. Restore them from the backup copy.",
+        "reason": "Reason: {error}",
+        "backup": "Backup copy: {path}"
+      },
+      "title_install": "Install {name}"
+    },
+    "level": {
+      "info": "Note",
+      "warning": "Warning",
+      "error": "Error"
+    },
+    "issue": {
+      "client_only_on_server": "{mod} is a client mod and does nothing on the server. You can remove it from the server.",
+      "players_must_install": "Players have to install these themselves: {mods}.",
+      "side_unknown": "{mod}: the source doesn't say whether players need it. Check the mod's page.",
+      "duplicate": "{mod} is installed twice. Keep one copy.",
+      "missing_dependency": "{mod} needs {dependency}, but it isn't installed.",
+      "dependency_disabled": "{mod} needs {dependency}, but it's turned off.",
+      "incompatible": "{mod} doesn't work together with {other}.",
+      "optional_missing": "{mod} can work with {dependency}, which isn't installed. That's optional.",
+      "dependency_version_mismatch": "{mod} needs {dependency} {required}, but {installed} is installed.",
+      "load_order_cycle": "These mods each want to load before the other: {mods}. No order can satisfy that.",
+      "load_order_violation": "{mod} should load after {after}.",
+      "collection_wrong_game": "“{collection}” is for a different game and can't be applied to {server}.",
+      "collection_game_version_differs": "The collection was made for game version {expected}, the server runs {actual}. Some mods may not work.",
+      "collection_loader_differs": "The collection was made for {expected}, the server uses {actual}.",
+      "unknown": "Problem “{code}”",
+      "file_modified": "{mod}: the mod's files were changed by hand after UGSM installed it.",
+      "no_compatible_version": "{mod} has no version for {loader} {game_version}.",
+      "version_replaced": "{mod}: version {wanted} doesn't fit this server, {used} will be installed instead.",
+      "only_unstable": "{mod}: only a test version fits ({version}). It may be unstable.",
+      "file_exists": "{mod}: the file {file} is already on the server. Move it away or remove the old mod first.",
+      "dependency_added": "{mod} needs {dependency}, so it will be installed too.",
+      "dependency_unavailable": "{mod} needs {dependency}, but Modrinth has no version that fits.",
+      "pz": {
+        "invalid_workshop_id": "WorkshopItems= contains “{value}”, which isn't a Workshop item number. The server will choke on it.",
+        "item_not_downloaded": "The server hasn't downloaded Workshop item {item} yet. It does that itself on next start.",
+        "mod_not_found": "Mod ID “{mod}” is enabled, but no downloaded Workshop item contains it. Add the item it comes from, or turn the mod off.",
+        "item_not_listed": "{mod} comes from item {item}, which isn't in WorkshopItems=. Players won't get it.",
+        "item_unused": "Item {item} is listed, but none of its mods is enabled. Players will download it for nothing.",
+        "ambiguous_mod_id": "Mod ID {mod} exists in several places ({sources}). The game picks one, maybe the wrong one.",
+        "needs_newer_game": "{mod} targets game version {required} or newer, the server runs {game}.",
+        "map_not_listed": "{mod} adds the map “{map}”, but it isn't in Map=. The map won't load without it.",
+        "vanilla_map_not_last": "“{map}” must be last in Map=, otherwise mod maps may not load.",
+        "unknown_map": "Map= lists “{map}”, but no enabled mod adds that map.",
+        "broken_mod_info": "Can't read mod.info in {folder}: {error}",
+        "dependency_enabled": "{mod} gets turned on too: {dependency_of} needs it.",
+        "ini_before_first_start": "The server hasn't started yet, so it has no settings file. Only the mod lists are written; the server adds the rest on first start.",
+        "downloads_on_start": "The server downloads new Workshop items itself on next start; players get them from Steam automatically when they join.",
+        "workshop_download_failed": "Couldn't download Workshop item {item}, so it's unknown which mods it has: {error}",
+        "mod_not_in_item": "Item {item} has no mod with ID “{mod}”.",
+        "choose_mods": "Item {item} contains several mods: {mods}. These are often variants of the same thing, so none was turned on. Switch on the ones you want after applying.",
+        "updates_on_restart": "{mod}: the server updates Workshop mods itself when it starts. Just restart it.",
+        "local_files_kept": "{mod} is turned off, but its files stay: you put them there yourself."
+      }
+    },
+    "browse": {
+      "label": "Search for",
+      "search": "Search",
+      "searching": "Searching…",
+      "lede": "Only what fits this server’s game version and loader is shown. Client-only mods are hidden: they do nothing on a server.",
+      "empty": "Nothing found. Try another name.",
+      "start": "Type the name of a mod or plugin.",
+      "install": "Install",
+      "installed": "Installed",
+      "more": "Show more",
+      "shown": "{shown} of {total} shown",
+      "by": "by {author}",
+      "downloads": "{n} downloads",
+      "results": "Results",
+      "placeholder": "Mod or plugin name"
+    },
+    "workshop": {
+      "add_title": "Add a mod from the Workshop",
+      "add_label": "Workshop link or item number",
+      "add_placeholder": "https://steamcommunity.com/sharedfiles/filedetails/?id=…",
+      "add_button": "Add",
+      "add_hint": "Players get Workshop mods automatically. The server downloads them itself on next start.",
+      "add_invalid": "That doesn't look like a Workshop link or item number.",
+      "review_add": "Add Workshop item {item}"
     }
   },
   "config": {
@@ -440,5 +807,494 @@
     "offline_paper": "Without account verification anyone can join under someone else's name, including an admin's. Install an auth plugin (AuthMe Reloaded or nLogin) so players log in with a password. SkinsRestorer brings skins back.",
     "offline_fabric": "Without account verification anyone can join under someone else's name, including an admin's. Install a Fabric auth mod (for example EasyAuth) so players log in with a password.",
     "offline_vanilla": "Without account verification anyone can join under someone else's name, including an admin's. Vanilla can't run auth plugins, so for a cracked server pick Paper and install AuthMe Reloaded or nLogin."
+  },
+  "backups": {
+    "title": "Backups",
+    "lede": "Copies of server files: on a schedule, by hand, and automatically before risky changes.",
+    "rule": "Each target keeps two copies. A new one becomes primary once verified, the old primary moves to intermediate, and the oldest is deleted.",
+    "server": "Server",
+    "empty_title": "Nothing to back up yet",
+    "empty_body": "Create a server and its backups and schedule show up here.",
+    "target": {
+      "world": "World",
+      "server": "Whole server",
+      "server_data": "Server without game files"
+    },
+    "auto_before": "Also made automatically before mod changes, updates and fixes",
+    "slot": {
+      "primary": "Primary",
+      "primary_d": "latest verified",
+      "intermediate": "Intermediate",
+      "intermediate_d": "previous point",
+      "empty": "No copy yet"
+    },
+    "size": "{size} archived, {n} files",
+    "game_version": "Game version {v}",
+    "verified": "Verified {when}",
+    "not_verified": "Not re-checked since it was made",
+    "inconsistent": "The server was writing files during the copy, so it may be inconsistent",
+    "strategy": {
+      "offline": "Server was stopped",
+      "save_freeze": "World saving paused",
+      "stable_snapshot": "Copied while running"
+    },
+    "reason": {
+      "manual": "Manual",
+      "scheduled": "Scheduled",
+      "before_change": "Before change: {change}"
+    },
+    "change": {
+      "mods": "mods",
+      "update": "update",
+      "config": "settings",
+      "fix": "fix",
+      "restore": "restore"
+    },
+    "create": "Back up now",
+    "creating": "Backing up…",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "open_folder": "Open folder",
+    "schedule": {
+      "label": "Schedule",
+      "off": "Off",
+      "m30": "Every 30 minutes",
+      "h1": "Every hour",
+      "h3": "Every 3 hours",
+      "h6": "Every 6 hours",
+      "h12": "Every 12 hours",
+      "h24": "Once a day",
+      "next": "Next {when}",
+      "custom": "Every {n} min"
+    },
+    "restore_blocked": "You can only restore a stopped server. Now: {status}.",
+    "confirm": {
+      "title": "Restore “{target}” from the copy made {when}?",
+      "stopped": "The server has to stay stopped while restoring.",
+      "aside": "Current files aren't deleted, they're set aside. If something's off, you can undo the restore.",
+      "go": "Restore"
+    },
+    "undo_banner": {
+      "text": "Files restored from the “{slot}” copy {when}. The previous files are set aside.",
+      "undo": "Put it back",
+      "keep": "Keep"
+    },
+    "done": {
+      "created": "Backup made and verified",
+      "verified": "Archive is intact, {n} files checked",
+      "broken": "Archive is damaged: {problems}",
+      "restored": "Restored {n} files",
+      "undone": "Restore undone, previous files are back",
+      "kept": "Done, set-aside files removed",
+      "schedule": "Schedule saved"
+    }
+  },
+  "diag": {
+    "lede": "Checks folders, disk space, memory, files, permissions, ports and Java. Offers a fix where it can.",
+    "scope": "What to check",
+    "scope_app": "App",
+    "run": "Run checks",
+    "running": "Checking…",
+    "ran_at": "Checked {when}",
+    "not_run": "Press “Run checks” to see if everything is fine.",
+    "summary": "Errors: {e}, warnings: {w}, fine: {o}",
+    "all_good": "No problems found",
+    "checks": "Checks",
+    "problems": "Found",
+    "details": "Technical details",
+    "check": {
+      "app_dirs": "App folders",
+      "disk_space": "Disk space",
+      "ram": "Memory",
+      "instance": "Server description",
+      "files": "Server files",
+      "permissions": "Permissions",
+      "ports": "Ports",
+      "java": "Java",
+      "adapter": "Game checks"
+    },
+    "status": {
+      "ok": "Fine",
+      "warning": "Warning",
+      "error": "Error",
+      "skipped": "Skipped"
+    },
+    "skipped_hint": {
+      "ports": "The server is running; ports are only checked when it's stopped"
+    },
+    "severity": {
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Note"
+    },
+    "port_purpose": {
+      "game": "game",
+      "query": "query",
+      "rcon": "RCON"
+    },
+    "dir": {
+      "servers": "servers",
+      "backups": "backups",
+      "logs": "logs",
+      "temp": "temporary files",
+      "config": "settings",
+      "server": "server folder"
+    },
+    "kind": {
+      "file": "file",
+      "directory": "folder"
+    },
+    "dir_not_writable": {
+      "title": "Can't write to folder: {dir}",
+      "explain": "UGSM can't create files in {path}.",
+      "action": "Check the folder's permissions or pick another one in Settings."
+    },
+    "disk_low": {
+      "title": "Low disk space",
+      "explain": "Only {free_bytes} free where {path} lives. Backups and updates may not fit.",
+      "action": "Delete what you don't need or move the folder to another drive."
+    },
+    "disk_critical": {
+      "title": "Disk is almost full",
+      "explain": "Only {free_bytes} free where {path} lives. If the server can't save, the world can get corrupted.",
+      "action": "Free up space now."
+    },
+    "ram_below_min": {
+      "title": "Not enough memory",
+      "explain": "This computer has {total_mb} MB of memory, the server needs at least {need_mb} MB.",
+      "action": "Run the server on a stronger computer."
+    },
+    "ram_below_recommended": {
+      "title": "Memory is tight",
+      "explain": "This computer has {total_mb} MB, {need_mb} MB is recommended. The server will start but may lag.",
+      "action": "Close other programs and don't run many servers at once."
+    },
+    "instance_unreadable": {
+      "title": "Server description can't be read",
+      "explain": "{path} is damaged or can't be opened.",
+      "action": "Restore the server from a backup."
+    },
+    "server_root_missing": {
+      "title": "Server folder is gone",
+      "explain": "{path} no longer exists. It may have been moved or deleted.",
+      "action": "Put the folder back or restore the server from a backup."
+    },
+    "required_missing": {
+      "title": "Missing: {path}",
+      "explain": "The server won't start without this {kind}: {path}.",
+      "action": "A data folder can simply be created. Game files come back with a reinstall."
+    },
+    "readonly_files": {
+      "title": "Read-only files",
+      "explain": "{count} files are read-only, for example {example}. The server can't save changes to them.",
+      "action": "Clear the read-only flag."
+    },
+    "protected_location": {
+      "title": "Server is in a protected folder",
+      "explain": "{path} is inside Program Files. Windows may block the server from writing there.",
+      "action": "Move the server elsewhere, for example to Documents."
+    },
+    "port_busy": {
+      "title": "Port {port} is taken",
+      "explain": "Port {port}/{proto} ({purpose}) is held by another program. The server won't start on it.",
+      "action": "Switch the server to a free port or close the program holding it."
+    },
+    "port_conflict_server": {
+      "title": "Port {port} shared with “{other}”",
+      "explain": "This server and “{other}” both use port {port}/{proto}. They can't run together.",
+      "action": "Change the port on one of them."
+    },
+    "java_missing": {
+      "title": "Java not found",
+      "explain": "The server needs Java {need}, and there's none on this computer.",
+      "action": "Install Java {need}."
+    },
+    "java_mismatch": {
+      "title": "Wrong Java version",
+      "explain": "Found Java {found}, the server needs {need}.",
+      "action": "Install Java {need}."
+    },
+    "unknown": {
+      "title": "Game module reported: {code}",
+      "explain": "The game module found a problem UGSM has no description for yet.",
+      "action": "Look at the technical details or the server log."
+    },
+    "fix": {
+      "button": "Fix",
+      "title": "Fix: {title}?",
+      "what": "What will change:",
+      "create_directory": "Create folder {path}",
+      "clear_read_only": "Clear read-only on {path}",
+      "edit_key_value": "In {file}, change {key} from {from} to {to}",
+      "backup_note": "A server backup is made first. You can undo the fix.",
+      "undo_note": "Copies of the files are saved first, so you can undo the fix.",
+      "go": "Fix",
+      "done": "Fixed",
+      "done_backup": "Fixed. A backup was made before the change.",
+      "undone": "Fix undone",
+      "summary": {
+        "create_directory": "Created folder {path}",
+        "clear_read_only": "Cleared read-only on {n} files",
+        "edit_key_value": "{key}: {from} → {to}"
+      }
+    },
+    "history": {
+      "title": "Fix history",
+      "empty": "No fixes yet"
+    },
+    "pz": {
+      "invalid_server_name": {
+        "title": "Invalid server name",
+        "explain": "The server name in the description can't be used for Project Zomboid files.",
+        "action": "Use latin letters, digits, “_” and “-”."
+      },
+      "non_ascii_path": {
+        "title": "Non-latin characters in the path",
+        "explain": "{path} contains non-latin characters. Project Zomboid's Java often fails with such paths.",
+        "action": "Move the server to a latin-only path, e.g. C:\\Servers."
+      },
+      "not_initialized": {
+        "title": "Server hasn't started yet",
+        "explain": "There's no settings file yet: the server creates it on first start.",
+        "action": "Start the server once, then check again."
+      },
+      "ini_duplicate_key": {
+        "title": "{key} is set twice",
+        "explain": "{key} appears several times in the settings file. The server uses only one value.",
+        "action": "Keep one {key} line."
+      },
+      "ini_invalid_value": {
+        "title": "Invalid {key}",
+        "explain": "{key}={value}, expected {expected}.",
+        "action": "Fix the value in the server settings."
+      },
+      "public_without_password": {
+        "title": "Public server without a password",
+        "explain": "The server is listed publicly and lets anyone in.",
+        "action": "Set a password or turn on the whitelist."
+      },
+      "rcon_disabled": {
+        "title": "RCON is off",
+        "explain": "Without an RCON password there's no remote console.",
+        "action": "Set RCONPassword if you need a remote console."
+      },
+      "many_players": {
+        "title": "Many players: {players}",
+        "explain": "More than 32 players isn't officially supported; expect lag.",
+        "action": "Lower MaxPlayers or be ready for the load."
+      },
+      "workshop_without_steam": {
+        "title": "Workshop without Steam",
+        "explain": "The server runs without Steam, so Workshop mods can't be downloaded.",
+        "action": "Turn Steam mode on or remove WorkshopItems."
+      },
+      "port_same": {
+        "title": "Two ports are equal: {port}",
+        "explain": "DefaultPort and UDPPort are the same; the server won't start.",
+        "action": "Set UDPPort one above DefaultPort."
+      },
+      "memory_too_high": {
+        "title": "Too much memory assigned",
+        "explain": "The server gets {memory_mb} MB, but this computer has only {total_mb} MB. Nothing is left for the system.",
+        "action": "Lower the server memory in its settings."
+      },
+      "memory_low": {
+        "title": "Low memory for the server",
+        "explain": "The server gets {memory_mb} MB. With mods Project Zomboid usually needs 3–4 GB or more.",
+        "action": "Raise the server memory in its settings."
+      },
+      "crash_out_of_memory": {
+        "title": "Server crashed: out of memory",
+        "explain": "Last time Java ran out of memory (OutOfMemoryError).",
+        "action": "Give the server more memory."
+      },
+      "crash_port_in_use": {
+        "title": "Server didn't start: port in use",
+        "explain": "{message}",
+        "action": "Close the program on that port or change the server port."
+      },
+      "start_failed": {
+        "title": "Server failed to start",
+        "explain": "{message}",
+        "action": "See the server log for details."
+      },
+      "workshop_error": {
+        "title": "Workshop error on start",
+        "explain": "{message}",
+        "action": "Check the item numbers in WorkshopItems and that the mods still exist on the Workshop."
+      },
+      "mods": {
+        "order_cycle": {
+          "title": "Mod order is impossible",
+          "explain": "These mods each want to load before the other: {mods}.",
+          "action": "Turn one of them off."
+        },
+        "item_not_downloaded": {
+          "title": "Item {item} isn't downloaded yet",
+          "explain": "The server downloads it itself on next start.",
+          "action": "Nothing to do."
+        },
+        "mod_not_found": {
+          "title": "Mod {mod_id} not found",
+          "explain": "The mod is enabled, but no downloaded Workshop item contains it.",
+          "action": "Add the item it comes from, or turn it off on the Mods screen."
+        },
+        "item_not_listed": {
+          "title": "{mod_id}: item {item} isn't listed",
+          "explain": "The mod comes from an item missing in WorkshopItems=. Players won't get it.",
+          "action": "Turn the mod on again on the Mods screen; the item is added automatically."
+        },
+        "item_unused": {
+          "title": "Item {item} isn't used",
+          "explain": "None of its mods is enabled, yet players still download it.",
+          "action": "Remove the item on the Mods screen."
+        },
+        "missing_dependency": {
+          "title": "{mod_id}: {requires} is missing",
+          "explain": "The mod won't work without {requires}.",
+          "action": "Add {requires} on the Mods screen."
+        },
+        "load_order": {
+          "title": "{mod_id} loads too early",
+          "explain": "It must load after {must_load_after}.",
+          "action": "Fix the order on the Load order tab."
+        },
+        "incompatible": {
+          "title": "{mod_id} conflicts with {other}",
+          "explain": "The author says they don't work together.",
+          "action": "Turn one of them off."
+        },
+        "duplicate_mod": {
+          "title": "{mod_id} is enabled twice",
+          "explain": "The mod is listed in Mods= more than once.",
+          "action": "Save the load order again; the duplicate goes away."
+        },
+        "ambiguous_mod_id": {
+          "title": "{mod_id} exists in several places",
+          "explain": "Found in: {sources}. The game picks one, maybe the wrong one.",
+          "action": "Keep only one item with this mod."
+        },
+        "needs_newer_game": {
+          "title": "{mod_id} needs a newer game",
+          "explain": "The mod targets {required}, the server runs {game}.",
+          "action": "Update the server or turn the mod off."
+        },
+        "java_mod_client_manual": {
+          "title": "{mod_id}: players install by hand",
+          "explain": "The mod patches the game's Java code. Steam won't deliver it; every player needs a Java mod loader.",
+          "action": "Tell your players and give them instructions."
+        },
+        "local_mod_client_manual": {
+          "title": "{mod_id}: players install by hand",
+          "explain": "It's a local mod, not from the Workshop, so players don't get it automatically.",
+          "action": "Give players the mod files or find it on the Workshop."
+        },
+        "map_not_listed": {
+          "title": "Map {map} isn't enabled",
+          "explain": "{mod_id} adds a map that isn't in Map=.",
+          "action": "Turn the mod on again on the Mods screen; the map is added."
+        },
+        "vanilla_map_not_last": {
+          "title": "Main map isn't last",
+          "explain": "“Muldraugh, KY” must be last in Map=.",
+          "action": "Move it to the end of Map=."
+        },
+        "unknown_map": {
+          "title": "Unknown map {map}",
+          "explain": "No enabled mod adds it.",
+          "action": "Remove it from Map= or enable the mod that adds it."
+        },
+        "invalid_workshop_id": {
+          "title": "Invalid Workshop number: {value}",
+          "explain": "WorkshopItems= must contain numbers.",
+          "action": "Fix or remove this value."
+        },
+        "broken_mod_info": {
+          "title": "Broken mod.info",
+          "explain": "{folder}: {error}",
+          "action": "Reinstall this Workshop item."
+        }
+      }
+    }
+  },
+  "monitoring": {
+    "title": "Monitoring",
+    "lede": "Load on your PC and on each server separately.",
+    "off_title": "Monitoring add-on isn't installed",
+    "off_text": "Monitoring is a separate add-on, so the app uses no resources on charts you don't need. It downloads from the project's GitHub releases and is checked against its signature.",
+    "check_install": "Check & install",
+    "checking": "Looking for the latest version…",
+    "release_meta": "Version {v} · {size} · interface v1",
+    "installing": "Installing",
+    "stage": {
+      "download": "Downloading",
+      "download_of": "Downloading · {done} of {total}",
+      "verify": "Verifying checksum and signature",
+      "extract": "Unpacking",
+      "handshake": "Checking the connection to the add-on"
+    },
+    "retry_install": "Try again",
+    "outdated_title": "Monitoring add-on is outdated",
+    "outdated_text": "Installed version {v} speaks an older protocol that this app can't talk to. Update the add-on; your chart history stays where it is.",
+    "update": "Update add-on",
+    "update_to": "Update to {v}",
+    "check_updates": "Check for updates",
+    "checking_updates": "Checking…",
+    "up_to_date": "You have the latest version",
+    "connecting": "Connecting to the add-on…",
+    "disconnected_title": "Monitoring add-on stopped responding",
+    "disconnected_text": "Charts are paused. Reason: {reason}",
+    "reconnect": "Reconnect",
+    "range": "Range",
+    "range_15m": "15 min",
+    "range_1h": "1 hour",
+    "range_24h": "24 hours",
+    "series_sys": "Whole system",
+    "series_srv": "UGSM servers",
+    "series_legend": "Chart lines",
+    "cpu": "CPU",
+    "ram": "Memory",
+    "disk": "Disk",
+    "net": "Network",
+    "temp": "CPU temperature",
+    "mem_of": "{used} of {total}",
+    "srv_value": "servers {v}",
+    "disk_detail": "read {r} · write {w}",
+    "net_detail": "in {rx} · out {tx}",
+    "no_disk": "Disk counters aren't available on this PC, so there's no chart.",
+    "no_net": "Network counters aren't available on this PC, so there's no chart.",
+    "no_temp": "Windows doesn't expose CPU temperature without a kernel-level driver, and we don't ship one: it's an unnecessary risk to your system. So there's no chart on this PC.",
+    "other_sensors": "Other sensors: {list}",
+    "waiting": "Collecting data…",
+    "chart_summary": "{title}, {range}. {series}",
+    "chart_series": "{label}: now {now}, peak {max}",
+    "chart_empty": "{title}: no data yet",
+    "by_proc": "By process",
+    "col_proc": "Process",
+    "col_cpu": "CPU",
+    "col_ram": "Memory",
+    "col_disk": "Disk",
+    "col_net": "Network",
+    "kind": {
+      "server": "Server",
+      "client": "Game client"
+    },
+    "other": "Everything else in Windows",
+    "exited": "Exited",
+    "no_servers": "UGSM servers show up here while they're running.",
+    "net_na_short": "The add-on doesn't measure per-process network yet",
+    "net_na": "This add-on version doesn't measure network traffic per process, hence the dash. Total PC traffic is on the Network chart.",
+    "sample_note": "Samples every 2 s, only while this screen is open.",
+    "module_version": "Add-on {v}",
+    "module_protocol": "Add-on {v} · protocol {p}",
+    "bg_history": "Keep collecting history in background",
+    "bg_history_hint": "The small add-on process keeps running after you leave this screen and records load every 10 s. When off, it exits about half a minute after you leave.",
+    "remove": "Remove add-on",
+    "remove_title": "Remove the monitoring add-on?",
+    "remove_text": "The add-on will be stopped and deleted from disk. You can install it again from this screen at any time.",
+    "remove_history": "Also delete chart history",
+    "remove_confirm": "Remove add-on"
   }
 }

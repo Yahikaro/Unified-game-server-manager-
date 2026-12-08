@@ -18,6 +18,12 @@ pub struct CommandError {
     pub message: String,
 }
 
+impl CommandError {
+    pub fn new(code: &str, message: impl ToString) -> Self {
+        err(code, message)
+    }
+}
+
 impl From<ugsm_core::Error> for CommandError {
     fn from(e: ugsm_core::Error) -> Self {
         // Every error the UI shows also lands in app.log, so it can be diagnosed later.
@@ -26,6 +32,12 @@ impl From<ugsm_core::Error> for CommandError {
             code: e.code().into(),
             message: e.to_string(),
         }
+    }
+}
+
+impl From<rusqlite::Error> for CommandError {
+    fn from(e: rusqlite::Error) -> Self {
+        ugsm_core::Error::from(e).into()
     }
 }
 
@@ -64,9 +76,11 @@ pub struct Bootstrap {
     paths: AppPaths,
     settings_recovered: bool,
     games: Vec<GameEntry>,
+    /// UI text of installed game packages (`games.<id>.*`), per language.
+    game_strings: crate::catalog::GameStrings,
 }
 
-fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
+pub fn games(state: &AppState) -> CmdResult<Vec<GameEntry>> {
     let counts = state.db.lock().unwrap().server_counts_by_game()?;
     Ok(state
         .manager
@@ -91,6 +105,7 @@ pub fn get_bootstrap(state: State<'_, AppState>) -> CmdResult<Bootstrap> {
         paths: state.paths.lock().unwrap().clone(),
         settings_recovered: state.settings_recovered,
         games: games(&state)?,
+        game_strings: crate::catalog::game_strings(&state.packages.lock().unwrap()),
     })
 }
 

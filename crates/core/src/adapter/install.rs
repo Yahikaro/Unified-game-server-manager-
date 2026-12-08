@@ -35,6 +35,14 @@ pub enum InstallStep {
         subdir: Option<String>,
         dest: PathBuf,
     },
+    /// Unpack an archive that an earlier step placed in the server folder,
+    /// then delete it. With `subdir`, only that folder of the archive is
+    /// taken and its contents land in `dest`.
+    ExtractLocal {
+        archive: PathBuf,
+        subdir: Option<PathBuf>,
+        dest: PathBuf,
+    },
     /// Ensure a shared runtime exists (e.g. Java 21).
     Runtime { kind: RuntimeKind, major: u32 },
     /// Run a program as part of installation (e.g. NeoForge `--installServer`).

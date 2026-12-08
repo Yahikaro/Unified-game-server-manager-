@@ -1,7 +1,45 @@
 // In-memory stand-in for the Rust backend, used only outside Tauri during
 // development. It mirrors command shapes, not behavior.
+//
+// URL switches: `?empty` (no games, no servers), `?lang=en`,
+// `?fail=<error code>` (create/verify/restore/apply fail with that code).
 
-import type { Bootstrap, ConfigField, HostEvent, ServerStatus, ServerView, Settings } from "./types";
+import type {
+  AppliedFix,
+  BackupTargetSpec,
+  Bootstrap,
+  Capability,
+  CheckResult,
+  CheckStatus,
+  ConfigField,
+  DiagReport,
+  Finding,
+  FixRecord,
+  GameEntry,
+  HistoryQuery,
+  HistoryResult,
+  HostEvent,
+  LibraryTile,
+  LibraryUpdate,
+  LibraryView,
+  ModuleConfig,
+  MonitorInstallProgress,
+  MonitorStatus,
+  MonitorUpdateInfo,
+  ProcessMetrics,
+  RestoreUndoInfo,
+  ServerRef,
+  ServerStatus,
+  ServerView,
+  Settings,
+  Slot,
+  SlotInfo,
+  Snapshot,
+  TargetStatus,
+} from "./types";
+import { devMods } from "./dev-mods";
+import catalogJson from "../../../catalog/catalog.json";
+import terrariaPackage from "../../../catalog/packages/terraria/1.0.0.json";
 
 let settings: Settings = {
   schema_version: 1,
@@ -41,9 +79,11 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
         settings,
         paths,
         settings_recovered: false,
+        game_strings: packageStrings(),
         games: params.has("empty")
           ? []
           : [
+              ...packageGames(),
               {
                 id: "minecraft-java",
                 title_key: "games.minecraft-java.title",
@@ -91,13 +131,29 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
     case "cancel_install":
       return undefined;
     case "list_servers":
-      return servers.map((s) => ({ ...s }));
+      return [...servers, ...maintServers].map((s) => ({ ...s }));
+    case "library_catalog":
+      return libraryView();
+    case "refresh_catalog":
+      await sleep(600);
+      return libraryView();
+    case "install_game_package": {
+      await sleep(1200);
+      const id = args!.gameId as string;
+      if (id !== "terraria") throw { code: "catalog.not_installable", message: id };
+      installedPackages.add(id);
+      return libraryUpdate();
+    }
+    case "remove_game_package":
+      installedPackages.delete(args!.gameId as string);
+      return libraryUpdate();
     case "game_versions": {
       if (args?.gameId === "valheim")
         return {
           variants: ["vanilla", "bepinex"].map((id) => ({ id, label_key: `games.valheim.variant.${id}`, hint_key: `games.valheim.variant.${id}_hint` })),
           versions: [{ id: "latest", stable: true }],
         };
+      if (args?.gameId === "terraria") return { variants: [], versions: [{ id: terrariaPackage.game_version, stable: true }] };
       const variant = (args?.variant as string | null) ?? "vanilla";
       return {
         variants: ["vanilla", "paper", "fabric"].map((id) => ({
@@ -121,6 +177,24 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
           agreements: [],
           free_disk_bytes: 182_000_000_000,
           fields: vhFields,
+        };
+      if ((args!.request as { game_id: string }).game_id === "terraria")
+        return {
+          root: "C:\\Users\\you\\Documents\\UGSM Servers\\" + ((args!.request as { name: string }).name || "server"),
+          steps: 3,
+          download_bytes: 57_392_309,
+          disk_bytes: 314_572_800,
+          agreements: [],
+          free_disk_bytes: 182_000_000_000,
+          fields: terrariaPackage.config.fields.map((f) => ({
+            id: f.id,
+            label_key: `games.terraria.fields.${f.id}`,
+            kind: f.kind,
+            level: f.level,
+            location: { kind: "file", path: f.file, format: "cfg", key: f.key },
+            default: f.default,
+            needs_restart: true,
+          })) as ConfigField[],
         };
       return {
         root: "C:\\Users\\you\\Documents\\UGSM Servers\\" + ((args!.request as { name: string }).name || "server"),
@@ -205,9 +279,120 @@ export async function devBackend(cmd: string, args?: Record<string, unknown>): P
       Object.assign(mcValues, args!.values as object);
       return undefined;
     }
+    case "open_backup_folder":
+      return undefined;
+    case "monitor_status":
+      return monStatus();
+    case "monitor_check_update":
+      return monCheckUpdate();
+    case "monitor_install":
+      return monInstall();
+    case "monitor_uninstall":
+      stopLive();
+      mon.installed = null;
+      mon.incompatible = false;
+      return monStatus();
+    case "monitor_start_live":
+      return startLive(args!.intervalMs as number);
+    case "monitor_stop_live":
+      stopLive();
+      return null;
+    case "monitor_history":
+      return history(args!.query as HistoryQuery);
+    case "monitor_configure":
+      mon.config = { ...mon.config, ...(args!.config as ModuleConfig) };
+      return mon.config;
     default:
+      if (cmd in maintenance) return maintenance[cmd](args ?? {});
+      if (cmd.startsWith("mods_") || cmd.startsWith("collection")) return devMods(cmd, args ?? {}, params.has("empty"));
       throw { code: "unknown_command", message: cmd };
   }
+}
+
+// ---- simulated catalog -------------------------------------------------
+// `?catalog=offline` shows a failed check, `?catalog=fresh` a downloaded catalog,
+// `?installed` starts with the Terraria package installed.
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const builtinIds = ["minecraft-java", "test-game"];
+const installedPackages = new Set<string>(params.has("installed") ? ["terraria"] : []);
+
+type CatalogGameJson = (typeof catalogJson.games)[number] & { support: { kind: string; version?: string; size?: number } };
+
+function packageGames(): GameEntry[] {
+  return [...installedPackages].map((id) => ({
+    id,
+    title_key: `games.${id}.title`,
+    artwork: id,
+    accent_hex: terrariaPackage.accent,
+    limitations: terrariaPackage.limitations.map((l) => ({ key: `games.${id}.limitations.${l}` })),
+    capabilities: ["LIFECYCLE", "INSTALL", "CONFIG", "CONSOLE_INPUT", "VERSIONS"],
+    server_count: servers.filter((s) => s.game_id === id).length,
+  }));
+}
+
+function packageStrings(): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  if (!installedPackages.has("terraria")) return out;
+  for (const [lang, dict] of Object.entries(terrariaPackage.strings)) {
+    out[lang] = Object.fromEntries(Object.entries(dict).map(([k, v]) => [`games.terraria.${k}`, v]));
+  }
+  return out;
+}
+
+function libraryView(): LibraryView {
+  const mode = params.get("catalog");
+  const tiles: LibraryTile[] = (catalogJson.games as CatalogGameJson[]).map((g) => {
+    const pkg = g.support.kind === "package" ? g.support : null;
+    const state = builtinIds.includes(g.id)
+      ? "ready"
+      : installedPackages.has(g.id)
+        ? "installed"
+        : pkg
+          ? "available"
+          : "planned";
+    return {
+      id: g.id,
+      title: g.title,
+      accent: g.accent,
+      glyph: g.glyph,
+      tags: g.tags,
+      state,
+      installed_version: installedPackages.has(g.id) ? (pkg?.version ?? null) : null,
+      available_version: pkg?.version ?? null,
+      download_size: pkg?.size ?? null,
+      server_count: servers.filter((s) => s.game_id === g.id).length,
+    };
+  });
+  return {
+    tiles,
+    status: {
+      source: mode === "fresh" ? "downloaded" : "bundled",
+      sequence: catalogJson.sequence,
+      checked_at: mode === "fresh" ? new Date().toISOString() : null,
+      last_error: mode === "offline" ? "catalog.network" : null,
+      online_updates: mode === "fresh" || mode === "offline",
+    },
+  };
+}
+
+function libraryUpdate(): LibraryUpdate {
+  const boot = { games: [...packageGames()] };
+  return { library: libraryView(), games: [...boot.games, ...devBuiltinGames()], game_strings: packageStrings() };
+}
+
+function devBuiltinGames(): GameEntry[] {
+  return [
+    {
+      id: "minecraft-java",
+      title_key: "games.minecraft-java.title",
+      artwork: "minecraft-java",
+      accent_hex: "#6cbf5a",
+      limitations: [],
+      capabilities: ["LIFECYCLE", "INSTALL", "CONFIG", "CONSOLE_INPUT", "LOG_PARSING", "SAFE_SAVE", "VERSIONS"],
+      server_count: servers.filter((s) => s.game_id === "minecraft-java").length,
+    },
+  ];
 }
 
 // ---- simulated servers -------------------------------------------------
@@ -327,4 +512,577 @@ function simulateStop(id: string) {
     setStatus(id, "stopped");
     emitServer(id, { ev: "exited", code: 0, expected: true });
   }, 800);
+}
+
+// ---------------------------------------------------------------------------
+// Backups and diagnostics
+// ---------------------------------------------------------------------------
+
+const fail = params.get("fail");
+const err = (code: string, message = code) => ({ code, message });
+const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+
+const maintServers: ServerView[] = params.has("empty")
+  ? []
+  : [
+      {
+        id: "srv-1",
+        name: "Creative Island",
+        game_id: "test-game",
+        status: "stopped",
+        root: "C:\\Users\\you\\Documents\\UGSM Servers\\creative-island",
+        version: null,
+        variant: null,
+        pid: null,
+        installing: false,
+        problem: null,
+      },
+      {
+        id: "srv-2",
+        name: "Survival 2026",
+        game_id: "test-game",
+        status: "running",
+        version: null,
+        variant: null,
+        pid: 4242,
+        installing: false,
+        problem: null,
+        root: "C:\\Users\\you\\Documents\\UGSM Servers\\survival-2026",
+      },
+    ];
+
+const targets: BackupTargetSpec[] = [
+  {
+    id: "world",
+    title_key: "backups.target.world",
+    include: ["world", "server.properties"],
+    exclude: [],
+    default_interval_minutes: 60,
+    before_changes: false,
+  },
+  {
+    id: "server",
+    title_key: "backups.target.server",
+    include: ["."],
+    exclude: ["logs"],
+    default_interval_minutes: null,
+    before_changes: true,
+  },
+];
+
+interface Store {
+  primary: SlotInfo | null;
+  intermediate: SlotInfo | null;
+  interval: number | null;
+  undo: RestoreUndoInfo | null;
+}
+
+function slot(s: Slot, minutesAgo: number, extra: Partial<SlotInfo> = {}): SlotInfo {
+  return {
+    slot: s,
+    archive_bytes: 148_000_000,
+    created_at: iso(minutesAgo),
+    verified_at: iso(minutesAgo - 1),
+    strategy: "offline",
+    consistent: true,
+    reason: { kind: "scheduled" },
+    game_version: "1.4.2",
+    file_count: 1_284,
+    total_bytes: 412_000_000,
+    ...extra,
+  };
+}
+
+const stores = new Map<string, Store>([
+  [
+    "dev2/world",
+    {
+      primary: slot("primary", 42),
+      intermediate: slot("intermediate", 102, { archive_bytes: 146_200_000, verified_at: null }),
+      interval: 60,
+      undo: null,
+    },
+  ],
+  [
+    "dev2/server",
+    {
+      primary: slot("primary", 60 * 26, {
+        reason: { kind: "before_change", change: "mods" },
+        archive_bytes: 1_610_000_000,
+        total_bytes: 2_900_000_000,
+        file_count: 9_412,
+      }),
+      intermediate: null,
+      interval: null,
+      undo: null,
+    },
+  ],
+  [
+    "dev1/world",
+    {
+      primary: slot("primary", 18, {
+        strategy: "stable_snapshot",
+        consistent: false,
+        game_version: "1.5.0",
+        archive_bytes: 231_000_000,
+      }),
+      intermediate: slot("intermediate", 78, {
+        strategy: "save_freeze",
+        game_version: "1.5.0",
+        reason: { kind: "manual" },
+        archive_bytes: 229_400_000,
+      }),
+      interval: 60,
+      undo: null,
+    },
+  ],
+  ["dev1/server", { primary: null, intermediate: null, interval: null, undo: null }],
+]);
+
+function server(id: unknown): ServerView {
+  const s = maintServers.find((x) => x.id === id);
+  if (!s) throw err("server_not_found", String(id));
+  return s;
+}
+
+function store(a: Record<string, unknown>): Store {
+  server(a.serverId);
+  const st = stores.get(`${a.serverId}/${a.targetId}`);
+  if (!st) throw err("server_not_found", `${a.serverId}/${a.targetId}`);
+  return st;
+}
+
+function nextDue(st: Store): string | null {
+  if (st.interval === null) return null;
+  if (!st.primary) return new Date().toISOString();
+  return new Date(new Date(st.primary.created_at).getTime() + st.interval * 60_000).toISOString();
+}
+
+// --- diagnostics -----------------------------------------------------------
+
+const appFindings: Finding[] = [
+  {
+    id: "disk_low:backups",
+    check: "disk_space",
+    code: "disk_low",
+    severity: "warning",
+    params: { path: "C:\\Users\\you\\Documents\\UGSM Backups", free_bytes: "734003200" },
+    fix: null,
+  },
+];
+
+function serverFindings(s: ServerView): Finding[] {
+  if (s.id === "dev2") {
+    return [
+      {
+        id: "readonly_files",
+        check: "permissions",
+        code: "readonly_files",
+        severity: "warning",
+        params: { count: "2", example: "server.properties" },
+        fix: {
+          kind: "clear_read_only",
+          paths: [`${s.root}\\server.properties`, `${s.root}\\world\\level.dat`],
+        },
+      },
+      {
+        id: "port_busy:27000/tcp",
+        check: "ports",
+        code: "port_busy",
+        severity: "error",
+        params: { port: "27000", proto: "tcp", purpose: "diag.port_purpose.game" },
+        fix: { kind: "edit_key_value", file: `${s.root}\\server.properties`, key: "port", from: "27000", to: "27001" },
+      },
+      {
+        id: "java_mismatch",
+        check: "java",
+        code: "java_mismatch",
+        severity: "error",
+        params: { found: "8, 11", need: "17–21" },
+        fix: null,
+      },
+      {
+        id: "world_dir_missing",
+        check: "files",
+        code: "required_missing",
+        severity: "error",
+        params: { path: "world", kind: "directory" },
+        fix: { kind: "create_directory", path: `${s.root}\\world` },
+      },
+      {
+        id: "adapter:test_eula",
+        check: "adapter",
+        code: "test_eula_not_accepted",
+        severity: "info",
+        params: { file: "eula.txt" },
+        fix: null,
+      },
+    ];
+  }
+  return [];
+}
+
+const fixedFindings = new Map<string, { scope: string; finding: Finding }>();
+const fixHistory = new Map<string, FixRecord[]>();
+const removed = new Set<string>();
+let fixCounter = 0;
+
+function scopeOf(serverId: unknown): string {
+  return serverId == null ? "app" : String(serverId);
+}
+
+function buildReport(serverId: string | null): DiagReport {
+  const s = serverId === null ? null : server(serverId);
+  const scope = scopeOf(serverId);
+  const all = [...appFindings, ...(s ? serverFindings(s) : [])].filter((f) => !removed.has(`${scope}:${f.id}`));
+  const ids = s ? ["app_dirs", "disk_space", "ram", "instance", "files", "permissions", "ports", "java", "adapter"] : ["app_dirs", "disk_space"];
+  const checks: CheckResult[] = ids.map((id) => {
+    if (id === "ports" && s && s.status !== "stopped") return { id, status: "skipped" };
+    const sev = all.filter((f) => f.check === id).map((f) => f.severity);
+    const status: CheckStatus = sev.includes("error") ? "error" : sev.includes("warning") ? "warning" : "ok";
+    return { id, status };
+  });
+  return { ran_at: new Date().toISOString(), server_id: serverId, checks, findings: all };
+}
+
+const maintenance: Record<string, (a: Record<string, unknown>) => unknown> = {
+
+  list_backups: async (a) => {
+    server(a.serverId);
+    await sleep(120);
+    return targets.map((target): TargetStatus => {
+      const st = store({ serverId: a.serverId, targetId: target.id });
+      return {
+        target,
+        primary: st.primary,
+        intermediate: st.intermediate,
+        interval_minutes: st.interval,
+        next_due: nextDue(st),
+        restore_undo: st.undo,
+      };
+    });
+  },
+
+  create_backup: async (a) => {
+    const st = store(a);
+    const s = server(a.serverId);
+    await sleep(1200);
+    if (fail) throw err(fail);
+    const base = st.primary ?? slot("primary", 0);
+    const created = slot("primary", 0, {
+      archive_bytes: base.archive_bytes + 1_300_000,
+      total_bytes: base.total_bytes + 3_000_000,
+      file_count: base.file_count + 3,
+      game_version: base.game_version,
+      strategy: s.status === "running" ? "save_freeze" : "offline",
+      reason: { kind: "manual" },
+      verified_at: new Date().toISOString(),
+    });
+    st.intermediate = st.primary ? { ...st.primary, slot: "intermediate" } : null;
+    st.primary = created;
+    return created;
+  },
+
+  verify_backup: async (a) => {
+    const st = store(a);
+    const sl = st[a.slot as Slot];
+    if (!sl) throw err("backup_slot_empty");
+    await sleep(700);
+    if (fail) throw err(fail);
+    sl.verified_at = new Date().toISOString();
+    return { ok: true, checked_files: sl.file_count, problems: [] };
+  },
+
+  restore_backup: async (a) => {
+    const st = store(a);
+    if (server(a.serverId).status !== "stopped") throw err("restore_server_running");
+    const sl = st[a.slot as Slot];
+    if (!sl) throw err("backup_slot_empty");
+    await sleep(1000);
+    if (fail) throw err(fail);
+    st.undo = { created_at: new Date().toISOString(), slot: a.slot as Slot };
+    return { restored_files: sl.file_count, undo_available: true };
+  },
+
+  undo_restore: async (a) => {
+    const st = store(a);
+    if (!st.undo) throw err("restore_no_undo");
+    await sleep(500);
+    st.undo = null;
+  },
+
+  finalize_restore: (a) => {
+    store(a).undo = null;
+  },
+
+  set_backup_schedule: (a) => {
+    store(a).interval = (a.intervalMinutes as number | null) ?? null;
+  },
+
+  run_diagnostics: async (a) => {
+    await sleep(700);
+    return buildReport((a.serverId as string | null) ?? null);
+  },
+
+  apply_fix: async (a) => {
+    const serverId = (a.serverId as string | null) ?? null;
+    const scope = scopeOf(serverId);
+    const f = buildReport(serverId).findings.find((x) => x.id === a.findingId);
+    if (!f || !f.fix) throw err("fix_not_found", String(a.findingId));
+    await sleep(600);
+    if (fail) throw err(fail);
+    const record: FixRecord = {
+      id: `20261205T${String(++fixCounter).padStart(6, "0")}`,
+      fix: f.fix,
+      applied_at: new Date().toISOString(),
+      journal_dir: `C:\\Users\\you\\AppData\\Roaming\\UGSM\\fixes\\${fixCounter}`,
+    };
+    removed.add(`${scope}:${f.id}`);
+    fixedFindings.set(record.id, { scope, finding: f });
+    fixHistory.set(scope, [record, ...(fixHistory.get(scope) ?? [])]);
+    const result: AppliedFix = { record, backup: serverId ? "created" : "not_needed" };
+    return result;
+  },
+
+  undo_fix: async (a) => {
+    const scope = scopeOf(a.serverId);
+    const list = fixHistory.get(scope) ?? [];
+    const rec = list.find((r) => r.id === a.recordId);
+    if (!rec) throw err("fix_undo_missing");
+    await sleep(400);
+    const f = fixedFindings.get(rec.id);
+    if (f) removed.delete(`${f.scope}:${f.finding.id}`);
+    fixHistory.set(
+      scope,
+      list.filter((r) => r.id !== rec.id),
+    );
+  },
+
+  list_fixes: (a) => [...(fixHistory.get(scopeOf(a.serverId)) ?? [])],
+};
+
+// ---------- Monitoring add-on simulation (dev only) ----------
+// URL params: mon=none|installed|incompatible|norelease, temp=1 (expose a CPU
+// sensor), noservers=1, drop=<sec> (simulate the module going away).
+
+export const devEvents = {
+  on(event: string, h: Handler): () => void {
+    if (!handlers.has(event)) handlers.set(event, new Set());
+    handlers.get(event)!.add(h);
+    return () => handlers.get(event)?.delete(h);
+  },
+  emit(event: string, payload: unknown) {
+    for (const h of handlers.get(event) ?? []) h(payload);
+  },
+};
+
+const monMode = params.get("mon") ?? "installed";
+const DEV_MODULE = "0.1.0";
+const GIB = 1024 ** 3;
+
+const mon: { installed: MonitorStatus["installed"]; incompatible: boolean; running: boolean; config: ModuleConfig } = {
+  installed:
+    monMode === "installed" || monMode === "incompatible"
+      ? { version: monMode === "incompatible" ? "0.0.9" : DEV_MODULE, path: `${paths.modules_dir}\\monitor\\${DEV_MODULE}\\ugsm-monitor.exe` }
+      : null,
+  incompatible: monMode === "incompatible",
+  running: false,
+  config: { background_history: false, history_max_mb: 64 },
+};
+
+function capabilities(): Capability[] {
+  const c: Capability[] = ["system", "process", "history", "disk_io", "network", "game_clients"];
+  if (params.get("temp") === "1") c.push("temperature");
+  return c;
+}
+
+function monStatus(): MonitorStatus {
+  const live = mon.running && !!mon.installed && !mon.incompatible;
+  return {
+    installed: mon.installed,
+    running: live,
+    protocol: live ? "1.0" : null,
+    capabilities: live ? capabilities() : [],
+    incompatible: mon.incompatible,
+    config: live ? mon.config : null,
+  };
+}
+
+async function monCheckUpdate(): Promise<MonitorUpdateInfo> {
+  await sleep(600);
+  if (monMode === "norelease") throw { code: "monitor_no_release", message: "no monitor-v* release" };
+  const latest = { version: DEV_MODULE, size_bytes: 2_516_582, published_at: "2026-12-01T10:00:00Z", release_url: "https://example.invalid/dev" };
+  return { latest, update_available: !mon.installed || mon.incompatible };
+}
+
+async function monInstall(): Promise<MonitorStatus> {
+  if (monMode === "norelease") throw { code: "monitor_no_release", message: "no monitor-v* release" };
+  if (mon.running) throw { code: "monitor_busy", message: "live view is running" };
+  const total = 2_516_582;
+  const emit = (p: MonitorInstallProgress) => devEvents.emit("monitor://install-progress", p);
+  for (let done = 0; done < total; done += 96_000) {
+    emit({ stage: "download", done_bytes: done, total_bytes: total });
+    await sleep(120);
+  }
+  emit({ stage: "download", done_bytes: total, total_bytes: total });
+  for (const stage of ["verify", "extract", "handshake"] as const) {
+    emit({ stage, done_bytes: total, total_bytes: total });
+    await sleep(500);
+  }
+  mon.installed = { version: DEV_MODULE, path: `${paths.modules_dir}\\monitor\\${DEV_MODULE}\\ugsm-monitor.exe` };
+  mon.incompatible = false;
+  return monStatus();
+}
+
+// Smooth, deterministic load curves so history and live samples agree.
+function wave(t: number, base: number, amp: number, seed: number): number {
+  const s = t / 1000;
+  return base + amp * (0.6 * Math.sin(s / 97 + seed) + 0.3 * Math.sin(s / 13 + seed * 2) + 0.1 * Math.sin(s / 3.1 + seed * 3));
+}
+
+function sample(t: number) {
+  const srvCpu = Math.max(1, wave(t, 14, 7, 4));
+  const sysCpu = Math.min(98, srvCpu + Math.max(4, wave(t, 22, 12, 1)));
+  const srvMem = 9.1 * GIB + wave(t, 0, 0.4 * GIB, 5);
+  const sysMem = srvMem + 9.1 * GIB + wave(t, 0, 0.6 * GIB, 2);
+  const diskR = Math.max(0, wave(t, 1.2e6, 1.1e6, 3));
+  const diskW = Math.max(0, wave(t, 5e6, 5e6, 6));
+  const rx = Math.max(0, wave(t, 1.5e6, 0.9e6, 7));
+  const tx = Math.max(0, wave(t, 0.4e6, 0.3e6, 8));
+  const temp = wave(t, 58, 8, 9);
+  return { srvCpu, sysCpu, srvMem, sysMem, diskR, diskW, rx, tx, temp };
+}
+
+function seriesValue(name: string, t: number): number | null {
+  // The module was not running for a while in the last day: leave a gap.
+  if ((Date.now() - t) / 3_600_000 > 5 && (Date.now() - t) / 3_600_000 < 7) return null;
+  const v = sample(t);
+  const map: Record<string, number> = {
+    "system.cpu": v.sysCpu,
+    "servers.cpu": v.srvCpu,
+    "system.mem": v.sysMem,
+    "servers.mem": v.srvMem,
+    "system.disk_read": v.diskR,
+    "system.disk_write": v.diskW,
+    "servers.disk_read": v.diskR * 0.2,
+    "servers.disk_write": v.diskW * 0.4,
+    "system.net_rx": v.rx,
+    "system.net_tx": v.tx,
+  };
+  if (name === "system.temp_cpu") return params.get("temp") === "1" ? v.temp : null;
+  if (name.startsWith("servers.") && params.get("noservers") === "1") return 0;
+  return map[name] ?? null;
+}
+
+async function history(q: HistoryQuery): Promise<HistoryResult> {
+  await sleep(150);
+  const age = Date.now() - q.from_ms;
+  const resolution = age <= 3_600_000 ? 1_000 : age <= 6 * 3_600_000 ? 10_000 : 60_000;
+  const step = Math.max(resolution, q.step_ms ?? resolution);
+  const start = Math.floor(q.from_ms / step) * step;
+  const n = Math.max(0, Math.ceil((q.to_ms - start) / step));
+  return {
+    start_ms: start,
+    step_ms: step,
+    series: q.series.map((name) => ({ name, values: Array.from({ length: n }, (_, i) => seriesValue(name, start + i * step + step / 2)) })),
+  };
+}
+
+let liveTimer: ReturnType<typeof setInterval> | null = null;
+let dropTimer: ReturnType<typeof setTimeout> | null = null;
+
+function snapshot(t: number): Snapshot {
+  const v = sample(t);
+  const servers: ProcessMetrics[] =
+    params.get("noservers") === "1"
+      ? []
+      : [
+          proc(4312, "server", "Survival with friends", "minecraft-java", v.srvCpu * 0.4, v.srvMem * 0.45, v.diskR * 0.1, v.diskW * 0.3),
+          proc(5120, "server", "Kentucky", "project-zomboid", v.srvCpu * 0.6, v.srvMem * 0.55, v.diskR * 0.1, v.diskW * 0.1),
+        ];
+  const clients = [proc(9120, "client", "Minecraft (javaw.exe)", "minecraft-java", 11 + v.temp / 20, 3.1 * GIB, 4096, 0)];
+  const sum = (ps: ProcessMetrics[]) => ({
+    cpu_percent: ps.reduce((a, p) => a + p.cpu_percent, 0),
+    mem_bytes: ps.reduce((a, p) => a + p.mem_bytes, 0),
+    disk_read_bps: ps.reduce((a, p) => a + p.disk_read_bps, 0),
+    disk_write_bps: ps.reduce((a, p) => a + p.disk_write_bps, 0),
+  });
+  const s = sum(servers);
+  const c = sum(clients);
+  const sysCpu = Math.min(100, Math.max(v.sysCpu, s.cpu_percent + c.cpu_percent + 3));
+  const sysMem = Math.max(v.sysMem, s.mem_bytes + c.mem_bytes + 4 * GIB);
+  const caps = capabilities();
+  return {
+    ts_ms: t,
+    system: {
+      cpu_percent: sysCpu,
+      cpu_logical_cores: 16,
+      mem_used_bytes: Math.round(sysMem),
+      mem_total_bytes: 32 * GIB,
+      disk_read_bps: Math.round(v.diskR),
+      disk_write_bps: Math.round(v.diskW),
+      net_rx_bps: Math.round(v.rx),
+      net_tx_bps: Math.round(v.tx),
+      temperatures: caps.includes("temperature")
+        ? [
+            { label: "CPU Package", kind: "cpu", celsius: v.temp },
+            { label: "GPU 0", kind: "gpu", celsius: v.temp + 3 },
+          ]
+        : [],
+    },
+    processes: [...servers, ...clients],
+    groups: {
+      servers: s,
+      clients: c,
+      other: {
+        cpu_percent: Math.max(0, sysCpu - s.cpu_percent - c.cpu_percent),
+        mem_bytes: Math.max(0, Math.round(sysMem - s.mem_bytes - c.mem_bytes)),
+        disk_read_bps: Math.max(0, Math.round(v.diskR - s.disk_read_bps - c.disk_read_bps)),
+        disk_write_bps: Math.max(0, Math.round(v.diskW - s.disk_write_bps - c.disk_write_bps)),
+      },
+    },
+  };
+}
+
+function proc(pid: number, kind: ProcessMetrics["kind"], label: string, game: string, cpu: number, mem: number, r: number, w: number): ProcessMetrics {
+  return {
+    pid,
+    kind,
+    label,
+    game,
+    server_id: kind === "server" ? `srv-${pid}` : undefined,
+    alive: true,
+    cpu_percent: cpu,
+    mem_bytes: Math.round(mem),
+    disk_read_bps: Math.round(r),
+    disk_write_bps: Math.round(w),
+    net_rx_bps: null,
+    net_tx_bps: null,
+  };
+}
+
+async function startLive(intervalMs: number): Promise<MonitorStatus> {
+  if (!mon.installed) throw { code: "monitor_not_installed", message: "" };
+  if (mon.incompatible) throw { code: "monitor_incompatible", message: "module speaks protocol 0.9" };
+  await sleep(250);
+  stopLive();
+  mon.running = true;
+  const tick = () => devEvents.emit("monitor://metrics", snapshot(Date.now()));
+  tick();
+  liveTimer = setInterval(tick, Math.max(1000, intervalMs));
+  const drop = Number(params.get("drop"));
+  if (drop > 0) {
+    dropTimer = setTimeout(() => {
+      stopLive();
+      devEvents.emit("monitor://disconnected", { reason: "pipe closed (dev simulation)" });
+    }, drop * 1000);
+  }
+  return monStatus();
+}
+
+function stopLive() {
+  if (liveTimer) clearInterval(liveTimer);
+  if (dropTimer) clearTimeout(dropTimer);
+  liveTimer = dropTimer = null;
+  mon.running = false;
 }

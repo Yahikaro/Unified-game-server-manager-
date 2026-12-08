@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
   import { t } from "../lib/i18n.svelte";
-  let { section }: { section: "mods" | "monitoring" | "backups" } = $props();
+  let { section }: { section: "mods" | "monitoring" } = $props();
 </script>
 
 <section class="screen">

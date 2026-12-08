@@ -13,6 +13,17 @@
     trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
     power: "M12 4v8M7.5 7.5a6 6 0 1 0 9 0",
     info: "M12 11v5M12 8h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    warn: "M12 9v4M12 16.5h.01M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z",
+    fail: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6",
+    skip: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h8",
+    restart: "M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4",
+    undo: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+    shield: "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z",
+    plus: "M12 5v14M5 12h14",
+    download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14",
+    refresh: "M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4",
+    unplug: "M8 4v4M16 4v4M6 8h12v3a6 6 0 0 1-12 0zM12 17v3M4 4l16 16",
   };
   export type IconName = keyof typeof paths;
 </script>
