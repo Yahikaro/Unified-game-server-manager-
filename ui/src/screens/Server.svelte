@@ -233,7 +233,7 @@
           <button class="jump" onclick={() => ((pinned = true), pane && (pane.scrollTop = pane.scrollHeight))}>{t("server.console_follow")}</button>
         {/if}
         {#if canConsole}
-          <div class="input">
+          <div class="console-input">
             {#if commands.length}
               <div class="chips">
                 {#each commands as c (c.command)}
@@ -458,7 +458,7 @@
     font-size: var(--fs-sm);
   }
 
-  .input {
+  .console-input {
     border-top: 1px solid var(--c-line);
     background: var(--c-surface);
     padding: var(--s-3) var(--s-4);
