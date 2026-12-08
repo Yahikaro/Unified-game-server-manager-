@@ -126,7 +126,14 @@ jobs:
           printf '%s  %s\n' "$hash" "$zip" > "$zip.sha256"
           key="$RUNNER_TEMP/monitor.key"
           umask 077
-          printf '%s\n' "$MINISIGN_KEY" > "$key"
+          # A secret pasted on Windows carries CRLF line endings; minisign rejects those.
+          printf '%s\n' "$MINISIGN_KEY" | tr -d '\r' > "$key"
+          header=$(sed -n 1p "$key")
+          body=$(sed -n 2p "$key")
+          if [ "$header" != "untrusted comment: minisign encrypted secret key" ] || [ "${body:0:2}" != "RW" ]; then
+            echo "::error::MONITOR_MINISIGN_KEY is not a classic minisign secret key (expected line 1 'untrusted comment: minisign encrypted secret key' and line 2 starting with 'RW'; got line 1 '${header:0:60}', line 2 starting '${body:0:2}'). Generate it with minisign 0.11 or older: minisign -G -W."
+            exit 1
+          fi
           minisign -S -s "$key" -m "$zip" -x "$zip.minisig" -t "ugsm-monitor $VERSION x64" < /dev/null
           rm -f "$key"
           # The signature must verify with the key embedded in the app.
