@@ -358,7 +358,7 @@
       "invalid": "the catalog or package file is damaged.",
       "checksum": "the downloaded package did not match the checksum in the catalog, so it was not installed.",
       "not_installable": "this game cannot be installed on this computer.",
-      "in_use": "this game still has servers. Delete them first.",
+      "in_use": "This game still has servers. Delete them first.",
       "io": "the package file could not be written."
     },
     "mods_server_running": "Stop the server first: mods can't be changed while it's running or installing."

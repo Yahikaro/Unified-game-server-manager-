@@ -21,6 +21,10 @@
   // Drill-down inside the library: game -> its servers -> wizard or server.
   type View = { kind: "game"; game: string } | { kind: "wizard"; game: string } | { kind: "server"; id: string; game: string };
   let view = $state<View | null>(null);
+  let lastServerId = $state<string | null>(null);
+  $effect(() => {
+    if (view?.kind === "server") lastServerId = view.id;
+  });
   const viewGame = $derived(view ? boot?.games.find((g) => g.id === view!.game) : undefined);
 
   api
@@ -78,7 +82,7 @@
       {#if section === "monitoring"}
         <Monitoring />
       {:else if section === "backups"}
-        <Backups />
+        <Backups initialServerId={lastServerId} />
       {:else if section === "mods"}
         <Mods />
       {:else if section === "library" && view?.kind === "game" && viewGame}

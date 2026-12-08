@@ -17,6 +17,7 @@
   import type { ServerRef, Slot, SlotInfo, TargetStatus } from "../lib/types";
 
   let servers = $state<ServerRef[] | null>(null);
+  let { initialServerId = null }: { initialServerId?: string | null } = $props();
   let serverId = $state<string | null>(null);
   let targets = $state<TargetStatus[]>([]);
   let busy = $state<Record<string, boolean>>({});
@@ -36,7 +37,7 @@
     .listServers()
     .then((list) => {
       servers = list;
-      serverId = list[0]?.id ?? null;
+      serverId = list.find((x) => x.id === initialServerId)?.id ?? list[0]?.id ?? null;
     })
     .catch((e) => (note = { kind: "fail", text: errorText(e, i18n.lang) }));
 

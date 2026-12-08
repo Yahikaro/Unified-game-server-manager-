@@ -39,7 +39,8 @@ jobs:
           New-Item -ItemType Directory $dir | Out-Null
           Copy-Item target/release/ugsm.exe $dir/UGSM.exe
           Copy-Item target/release/ugsm-host.exe $dir/ugsm-host.exe
-          Copy-Item README.md $dir/
+          Copy-Item dist-docs/README-zip.md $dir/README.md
+          Copy-Item LICENSE $dir/
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
       - uses: actions/upload-artifact@v4
         with:
